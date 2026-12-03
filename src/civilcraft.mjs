@@ -11,34 +11,42 @@ export const civilCraftModules = {
   'terrain-section.js': ['cutSection', 'crossing'],
   'dxf.js': ['writeDxf'],
   'ifc-civil.js': ['writeCivilIfc'],
+  'raster.js': ['openRaster', 'readWindow'],
+  'terrain.js': ['gridTin'],
 };
+
+export const civilCraftDependencies = ['delaunator', 'robust-predicates', 'geotiff', 'proj4'];
 
 export async function loadCivilCraft(checkout) {
   const app = resolve(checkout, 'app');
   const appUrl = pathToFileURL(app + '/').href;
   const dependencies = new Map(
-    ['delaunator', 'robust-predicates'].map((name) => [name, import.meta.resolve(name)]),
+    civilCraftDependencies.map((name) => [name, import.meta.resolve(name)]),
   );
-  const hook = registerHooks({
-    resolve(specifier, context, nextResolve) {
-      const url = dependencies.get(specifier);
-      if (url && context.parentURL?.startsWith(appUrl)) return { url, shortCircuit: true };
-      const result = nextResolve(specifier, context);
-      if (result.url.startsWith(appUrl) && result.url.endsWith('.js')) {
-        return { ...result, format: 'module' };
-      }
-      return result;
-    },
-  });
-
-  try {
+  async function withResolution(run) {
+    const hook = registerHooks({
+      resolve(specifier, context, nextResolve) {
+        const url = dependencies.get(specifier);
+        if (url && context.parentURL?.startsWith(appUrl)) return { url, shortCircuit: true };
+        const result = nextResolve(specifier, context);
+        if (result.url.startsWith(appUrl) && result.url.endsWith('.js')) return { ...result, format: 'module' };
+        return result;
+      },
+    });
+    try {
+      return await run();
+    } finally {
+      hook.deregister();
+    }
+  }
+  return withResolution(async () => {
     const engine = {};
     for (const [file, names] of Object.entries(civilCraftModules)) {
       const module = await import(new URL(file, appUrl).href);
       for (const name of names) engine[name] = module[name];
     }
+    const openRaster = engine.openRaster;
+    engine.openRaster = (...args) => withResolution(() => openRaster(...args));
     return engine;
-  } finally {
-    hook.deregister();
-  }
+  });
 }

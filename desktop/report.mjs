@@ -18,6 +18,7 @@ async function render() {
     ['기준 측점', `${format(study.station.value)} m`], ['레일면 표고', `${format(study.station.railLevel)} m`],
     ['승강장 폭', `${format(study.platform.width)} m`], ['승강장 표고', `${format(study.platform.section.level)} m`],
     ['선택 대안', alternative.name], ['LandXML', source],
+    ['현황 지표면', study.terrain.name], ['지표면 형식', study.terrain.kind === 'dem' ? 'DEM' : 'LandXML TIN'],
   ];
   const building = study.stationBuilding;
   if (building) {

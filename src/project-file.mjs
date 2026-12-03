@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { validateDemTerrain } from './dem-terrain.mjs';
 import { writeLocalFile } from './local-files.mjs';
 
 const FORMAT = 'stationform';
@@ -31,7 +32,8 @@ function validate(project) {
     throw new Error('프로젝트의 측점, 대안 또는 광장 계획고가 유효하지 않습니다.');
   }
   const report = reportNotes(project.report);
-  return { source, settings, selected, ...(report && { report }) };
+  const dem = project.dem == null ? undefined : validateDemTerrain(project.dem);
+  return { source, settings, selected, ...(report && { report }), ...(dem && { dem }) };
 }
 
 export async function readProjectFile(path) {
@@ -39,7 +41,7 @@ export async function readProjectFile(path) {
   return validate(JSON.parse(content.replace(/^\uFEFF/, '')));
 }
 
-export async function writeProjectFile(path, { source, settings, selected, report }) {
-  const project = validate({ format: FORMAT, version: VERSION, source, settings, selected, report });
+export async function writeProjectFile(path, { source, settings, selected, report, dem }) {
+  const project = validate({ format: FORMAT, version: VERSION, source, settings, selected, report, dem });
   await writeLocalFile(path, JSON.stringify({ format: FORMAT, version: VERSION, ...project }, null, 2) + '\n');
 }

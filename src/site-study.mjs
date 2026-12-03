@@ -1,4 +1,5 @@
 import { buildStationMass } from './station-mass.mjs';
+import { assertDemCrs } from './dem-terrain.mjs';
 import { buildPedestrianLink, pedestrianLevels } from './pedestrian-link.mjs';
 import { buildAccessRoad, gradeAccessRoad, joinAccessRoad } from './access-road.mjs';
 
@@ -19,18 +20,19 @@ function offsetPoint(reference, offset) {
     y: reference.y - Math.cos(reference.dir) * offset,
   };
 }
-export function studySite(civil, xml, options) {
-  return calculateSiteStudy(civil, xml, options).study;
+export function studySite(civil, xml, options, dem) {
+  return calculateSiteStudy(civil, xml, options, dem).study;
 }
 
-export function calculateSiteStudy(civil, xml, options) {
+export function calculateSiteStudy(civil, xml, options, dem) {
   const { trackIndex, profileIndex, surfaceIndex, station, platform, section, plaza, alternatives, volumeCell } = options;
   const project = civil.readLandXml(xml);
   if (project.units !== 'm') throw new Error('미터 단위 LandXML이 필요합니다.');
 
   const track = select(project.alignments, trackIndex, '선형');
   const profileInput = select(track.profiles, profileIndex, '종단');
-  const terrain = select(project.surfaces, surfaceIndex, '현황 지표면');
+  if (dem) assertDemCrs(dem, project.coordinateSystem);
+  const terrain = dem ? { ...dem, breaklines: [] } : select(project.surfaces, surfaceIndex, '현황 지표면');
   const alignment = civil.buildAlignment(track);
   const profile = civil.buildProfile(profileInput.pvis);
   const { surface: ground } = civil.surfaceFromFaces(terrain);
@@ -95,6 +97,7 @@ export function calculateSiteStudy(civil, xml, options) {
 
   const study = {
     units: { length: 'm', area: 'm²', volume: 'm³' },
+    terrain: { kind: dem ? 'dem' : 'landxml', name: terrain.name },
     track: { name: track.name, profile: profileInput.name },
     station: { value: station, x, y, railLevel },
     ...(stationBuilding && { stationBuilding }),
@@ -143,5 +146,6 @@ export function calculateSiteStudy(civil, xml, options) {
       };
     }),
   };
-  return { study, proposedSurfaces, platformDeck: planPoints, sourceCrs: project.coordinateSystem };
+  const sourceCrs = project.coordinateSystem ?? (dem?.epsgCode ? { epsgCode: dem.epsgCode } : undefined);
+  return { study, proposedSurfaces, platformDeck: planPoints, sourceCrs };
 }

@@ -21,7 +21,7 @@ npm run pack:desktop -- ../civilcraft win32 x64
 
 ## 부지 검토 개발 도구
 
-미터 단위 LandXML 한 파일에서 선형, 계획 종단과 현황 TIN을 선택한다. 지정 측점의 레일면과 승강장 연단 위치·높이, 현황 및 대안별 계획 횡단면, 개략 절·성토량을 JSON으로 출력한다. 광장 계획고를 바꿔도 대안마다 같은 현황 TIN을 기준으로 계산한다.
+미터 단위 LandXML에서 선형과 계획 종단을 선택하고, LandXML TIN 또는 별도의 DEM으로 현황 지표면을 지정한다. 지정 측점의 레일면과 승강장 연단 위치·높이, 현황 및 대안별 계획 횡단면, 개략 절·성토량을 JSON으로 출력한다. 광장 계획고를 바꿔도 대안마다 같은 현황 지표면을 기준으로 계산한다.
 
 Node.js 24와 아래 CivilCraft 리비전의 체크아웃이 필요하다. 첫 데스크톱 실행에서는 Electron 실행 파일을 내려받을 수 있으며, 개발 환경을 준비한 뒤에는 로컬에서 실행된다.
 
@@ -32,8 +32,13 @@ npm ci
 npm test
 npm run desktop -- ../civilcraft
 npm run --silent study:civil -- ../civilcraft fixtures/concept-station.xml fixtures/concept-study.json
+npm run --silent study:civil -- ../civilcraft fixtures/concept-station.xml fixtures/concept-study.json fixtures/concept-terrain.asc
 npm run verify:civil -- ../civilcraft
 ```
+
+**DEM 열기**에서 미터 단위 GeoTIFF(`.tif`, `.tiff`) 또는 ESRI ASCII Grid(`.asc`)를 선택하면 LandXML의 지표면 대신 DEM을 현황 지형으로 사용한다. 같은 이름의 `.prj`가 있으면 ASCII Grid와 함께 읽는다. DEM과 LandXML은 같은 평면 좌표계와 수직 기준으로 준비한다. 두 자료에 EPSG가 있고 값이 다르면 가져오기를 중단한다. 직접 좌표 변환이나 수직 기준 변환은 적용하지 않는다.
+
+이 버전은 빈 격자점이 없는 2×2 이상, 최대 250,000 격자점의 DEM에서 셀 중심을 사용해 TIN을 구축한다. 프로젝트에는 변환한 TIN이 포함되므로 DEM 원본을 옮겨도 지형을 복원할 수 있다. **DEM 해제**를 누르면 LandXML 지표면으로 돌아간다.
 
 [샘플 설계 조건](fixtures/concept-study.json)에서 선형·종단·지표면 인덱스는 0부터 시작한다. 오프셋은 측점 증가 방향을 기준으로 우측이 양수이며, 절·성토 사면은 수평 거리와 높이의 비율(H:V)로 입력한다. 토공량은 대안별 사면 접합 경계 안에서 격자로 근사한다.
 

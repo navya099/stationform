@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { writeArrayBuffer } from 'geotiff';
 import { loadCivilCraft } from '../src/civilcraft.mjs';
+import { importDemTerrain } from '../src/dem-terrain.mjs';
 import { calculateSiteStudy, studySite } from '../src/site-study.mjs';
 import { writeEarthworkCsv, writeStudyDxf } from '../src/study-exports.mjs';
 import { writeStudyIfc } from '../src/study-ifc.mjs';
@@ -19,6 +24,38 @@ const [civil, xml, settings] = await Promise.all([
 const options = JSON.parse(settings);
 const calculation = calculateSiteStudy(civil, xml, options);
 const { study } = calculation;
+const demPath = fileURLToPath(new URL('../fixtures/concept-terrain.asc', import.meta.url));
+const dem = await importDemTerrain(civil, demPath);
+assert.equal(dem.pts.length, 25);
+assert.equal(dem.faces.length, 32);
+assert.deepEqual(dem.pts[0], { x: 0, y: 100, z: 11 });
+const alignmentOnly = xml.replace(/<Surfaces>[\s\S]+?<\/Surfaces>/, '');
+const demStudy = calculateSiteStudy(civil, alignmentOnly, options, dem);
+assert.equal(demStudy.study.terrain.kind, 'dem');
+assert.equal(demStudy.study.accessRoad.connectionLevel, 11);
+assert.ok(Math.abs(demStudy.study.alternatives[0].earthwork.fill) < 1e-6);
+assert.ok(demStudy.study.alternatives[1].earthwork.fill < study.alternatives[1].earthwork.fill);
+const temporary = await mkdtemp(join(tmpdir(), 'stationform-dem-test-'));
+try {
+  const tiffPath = join(temporary, 'terrain.tif');
+  const bytes = writeArrayBuffer(new Uint16Array(25).fill(11), {
+    width: 5, height: 5, BitsPerSample: [16], SampleFormat: [1],
+    ModelPixelScale: [25, 25, 0], ModelTiepoint: [0, 0, 0, -12.5, 112.5, 0],
+    GeographicTypeGeoKey: 4326, ProjectedCSTypeGeoKey: 5186, GTModelTypeGeoKey: 1,
+    ProjLinearUnitsGeoKey: 9001, VerticalUnitsGeoKey: 9001,
+  });
+  await writeFile(tiffPath, new Uint8Array(bytes));
+  const tiff = await importDemTerrain(civil, tiffPath, { epsgCode: 5186 });
+  assert.deepEqual(tiff.pts, dem.pts);
+  assert.deepEqual(tiff.faces, dem.faces);
+  assert.equal(tiff.epsgCode, 5186);
+  await assert.rejects(importDemTerrain(civil, tiffPath, { epsgCode: 5179 }), /좌표계가 다릅니다/);
+  const missingPath = join(temporary, 'nodata.asc');
+  await writeFile(missingPath, (await readFile(demPath, 'utf8')).replace('11 11 11 11 11', '11 11 -9999 11 11'));
+  await assert.rejects(importDemTerrain(civil, missingPath), /NoData/);
+} finally {
+  await rm(temporary, { recursive: true, force: true });
+}
 assert.deepEqual(study.station, { value: 1050, x: 50, y: 50, railLevel: 13 });
 assert.deepEqual(study.platform.section, { edgeOffset: 2, outerOffset: 8, level: 14.1 });
 assert.deepEqual(study.section.line, [{ x: 50, y: 90 }, { x: 50, y: 50 }, { x: 50, y: 10 }]);

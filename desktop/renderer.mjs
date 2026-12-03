@@ -2,7 +2,7 @@ import { drawPlan, drawSection } from './drawings.mjs';
 
 const ui = Object.fromEntries([
   'open-project', 'save-project', 'project-name',
-  'open-source', 'open-settings', 'sample', 'study-form', 'station', 'alternative',
+  'open-source', 'open-dem', 'remove-dem', 'dem-name', 'open-settings', 'sample', 'study-form', 'station', 'alternative',
   'plaza-level', 'source-name', 'settings-name', 'calculate', 'status', 'track-name',
   'section-name', 'plan', 'section', 'volumes', 'rail-level', 'platform-level',
   'report-intent', 'report-rationale',
@@ -13,7 +13,7 @@ const ui = Object.fromEntries([
   'link-enabled', 'link-fields', 'link-type', 'link-width', 'link-edge', 'link-offset', 'link-offset-row',
   'link-offset-label', 'link-results', 'link-overview', 'link-levels', 'link-plaza-heading', 'link-station-heading',
 ].map((id) => [id, document.getElementById(id)]));
-const files = { source: null, settings: null };
+const files = { source: null, settings: null, dem: null };
 const exportButtons = [...document.querySelectorAll('[data-export]')];
 const buildingLegends = document.querySelectorAll('[data-building-legend]');
 const roadLegend = document.querySelector('[data-road-legend]');
@@ -224,6 +224,12 @@ function showSource(name) {
   ui['source-name'].textContent = name;
 }
 
+function showDem(name) {
+  files.dem = name ?? null;
+  ui['dem-name'].textContent = files.dem ?? 'LandXML TIN';
+  ui['remove-dem'].hidden = !files.dem;
+}
+
 async function run() {
   study = undefined;
   present();
@@ -234,7 +240,8 @@ async function run() {
 }
 
 async function task(action) {
-  const controls = [ui['open-project'], ui['save-project'], ui['open-source'], ui['open-settings'], ui.sample, ui.station,
+  const controls = [ui['open-project'], ui['save-project'], ui['open-source'], ui['open-dem'], ui['remove-dem'],
+    ui['open-settings'], ui.sample, ui.station,
     ui.alternative, ui['plaza-level'], ui.calculate, ui['report-intent'], ui['report-rationale'],
     ui['building-enabled'], ui['building-fields'], ui['road-enabled'], ui['road-fields'],
     ui['link-enabled'], ui['link-fields'], ...exportButtons];
@@ -253,6 +260,7 @@ async function task(action) {
     updateLinkFields();
     ui.calculate.disabled = !files.source || !files.settings;
     ui['save-project'].disabled = ui.calculate.disabled;
+    ui['remove-dem'].disabled = !files.dem;
     updateExportButtons();
   }
 }
@@ -265,6 +273,23 @@ ui['open-source'].addEventListener('click', () => task(async () => {
   study = undefined;
   present();
   message('이 LandXML에 맞는 설계 조건을 선택하거나 확인한 뒤 계산하세요.');
+}));
+ui['open-dem'].addEventListener('click', () => task(async () => {
+  const name = await window.stationForm.openDem();
+  if (!name) return;
+  showDem(name);
+  dirty = true;
+  study = undefined;
+  present();
+  message('DEM 지표면을 불러왔습니다. LandXML과 같은 좌표·표고 기준을 사용하는지 확인한 뒤 계산을 적용하세요.');
+}));
+ui['remove-dem'].addEventListener('click', () => task(async () => {
+  await window.stationForm.removeDem();
+  showDem();
+  dirty = true;
+  study = undefined;
+  present();
+  message('LandXML 지표면을 선택했습니다. 계산을 적용하세요.');
 }));
 ui['open-settings'].addEventListener('click', () => task(async () => {
   if (settingsEdited && !await window.stationForm.confirmDiscard()) return;
@@ -331,6 +356,7 @@ const loadSample = () => task(async () => {
   if (dirty && !await window.stationForm.confirmDiscard()) return;
   const result = await window.stationForm.openSample();
   showSource(result.source);
+  showDem();
   showSettings(result);
   projectName = undefined;
   showReportNotes();
@@ -342,6 +368,7 @@ ui['open-project'].addEventListener('click', () => task(async () => {
   const result = await window.stationForm.openProject();
   if (!result) return;
   showSource(result.source);
+  showDem(result.demName);
   showSettings(result);
   projectName = result.projectName;
   showReportNotes(result.report);

@@ -83,6 +83,7 @@ export function writeStudyIfc(writeCivilIfc, calculation, selected, { name, revi
       ['Track', study.track.name, 'label'],
       ['Station', study.station.value, 'len'],
       ['RailLevel', study.station.railLevel, 'len'],
+      ['ExistingTerrainSource', study.terrain.name, 'label'],
       ['PlazaLevel', alternative.plazaLevel, 'len'],
       ['CutVolume', alternative.earthwork.cut, 'vol'],
       ['FillVolume', alternative.earthwork.fill, 'vol'],

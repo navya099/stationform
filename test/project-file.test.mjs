@@ -61,3 +61,17 @@ test('report notes are optional and survive a save and reopen', async (context) 
   assert.deepEqual((await readProjectFile(path)).report, report);
   await assert.rejects(writeProjectFile(path, { ...project, report: { intent: 1 } }), /텍스트여야 합니다/);
 });
+
+test('a project embeds the DEM TIN without a source file path', async (context) => {
+  const { project, path } = await projectFixture(context);
+  const dem = {
+    name: '검토지형.tif', width: 2, height: 2, epsgCode: 5186,
+    pts: [{ x: 0, y: 1, z: 10 }, { x: 1, y: 1, z: 10 }, { x: 0, y: 0, z: 10 }, { x: 1, y: 0, z: 10 }],
+    faces: [[2, 3, 1], [2, 1, 0]],
+  };
+  await writeProjectFile(path, { ...project, dem });
+  assert.deepEqual((await readProjectFile(path)).dem, dem);
+  await assert.rejects(writeProjectFile(path, { ...project, dem: { ...dem, faces: [[2, 3, 8], [2, 1, 0]] } }),
+    /DEM 지표면 데이터가 유효하지 않습니다/);
+  assert.deepEqual((await readProjectFile(path)).dem, dem);
+});

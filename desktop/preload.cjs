@@ -3,6 +3,8 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('stationForm', {
   openSample: () => ipcRenderer.invoke('study:sample'),
   openSource: () => ipcRenderer.invoke('study:source'),
+  openDem: () => ipcRenderer.invoke('study:dem'),
+  removeDem: () => ipcRenderer.invoke('study:remove-dem'),
   openSettings: () => ipcRenderer.invoke('study:settings'),
   openProject: () => ipcRenderer.invoke('project:open'),
   saveProject: (station, levels, selected, report, building, road, link) =>

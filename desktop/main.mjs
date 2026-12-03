@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { accessRoadInput } from '../src/access-road.mjs';
 import { pedestrianLinkInput } from '../src/pedestrian-link.mjs';
 import { loadCivilCraft } from '../src/civilcraft.mjs';
+import { assertDemCrs, importDemTerrain } from '../src/dem-terrain.mjs';
 import { writeLocalFile } from '../src/local-files.mjs';
 import { readProjectFile, reportNotes, writeProjectFile } from '../src/project-file.mjs';
 import { calculateSiteStudy } from '../src/site-study.mjs';
@@ -55,6 +56,7 @@ function openWindow(engine) {
   });
 
   let source;
+  let dem;
   let settings;
   let projectPath;
   let lastStudy;
@@ -137,6 +139,7 @@ function openWindow(engine) {
     const nextSettings = { name: 'concept-study.json', options: JSON.parse(json) };
     const result = fields(nextSettings);
     source = { name: 'concept-station.xml', content: xml };
+    dem = undefined;
     settings = nextSettings;
     projectPath = undefined;
     lastStudy = undefined;
@@ -145,9 +148,22 @@ function openWindow(engine) {
   handle('study:source', async () => {
     const path = await choosePath([{ name: 'LandXML', extensions: ['xml', 'landxml'] }]);
     if (!path) return null;
-    source = await readDocument(path);
+    const nextSource = await readDocument(path);
+    if (dem) assertDemCrs(dem, engine.readLandXml(nextSource.content).coordinateSystem);
+    source = nextSource;
     lastStudy = undefined;
     return source.name;
+  });
+  handle('study:dem', async () => {
+    const path = await choosePath([{ name: 'DEM (GeoTIFF, ASCII Grid)', extensions: ['tif', 'tiff', 'asc'] }]);
+    if (!path) return null;
+    dem = await importDemTerrain(engine, path, source ? engine.readLandXml(source.content).coordinateSystem : null);
+    lastStudy = undefined;
+    return dem.name;
+  });
+  handle('study:remove-dem', () => {
+    dem = undefined;
+    lastStudy = undefined;
   });
   handle('study:settings', async () => {
     const path = await choosePath([{ name: '설계 조건', extensions: ['json'] }]);
@@ -162,10 +178,11 @@ function openWindow(engine) {
   handle('study:run', (station, levels, building, road, link) => {
     lastStudy = undefined;
     const options = updatedOptions(station, levels, building, road, link);
-    const calculation = calculateSiteStudy(engine, source.content, options);
+    const calculation = calculateSiteStudy(engine, source.content, options, dem);
     const input = JSON.stringify(options);
     const hash = createHash('sha256').update(source.content).update('\0').update(input);
     if (options.accessRoad) hash.update('\0access-road-grading-v1');
+    if (dem) hash.update('\0dem-terrain\0').update(JSON.stringify(dem));
     const revision = hash.digest('hex').slice(0, 16);
     lastStudy = { calculation, input, revision };
     return calculation.study;
@@ -206,11 +223,12 @@ function openWindow(engine) {
     const result = {
       projectName: basename(path),
       source: project.source.name,
+      demName: project.dem?.name,
       selected: project.selected,
       report: project.report,
       ...fields(project.settings),
     };
-    ({ source, settings } = project);
+    ({ source, settings, dem } = project);
     projectPath = path;
     lastStudy = undefined;
     return result;
@@ -224,7 +242,7 @@ function openWindow(engine) {
       if (!path) return null;
     }
     const savedSettings = { ...settings, options };
-    await writeProjectFile(path, { source, settings: savedSettings, selected, report });
+    await writeProjectFile(path, { source, settings: savedSettings, selected, report, dem });
     settings = savedSettings;
     projectPath = path;
     return basename(path);

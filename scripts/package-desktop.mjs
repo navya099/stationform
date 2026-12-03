@@ -1,13 +1,13 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { copyFile, cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { packager } from '@electron/packager';
 import { build } from 'esbuild';
-import { civilCraftModules } from '../src/civilcraft.mjs';
+import { civilCraftDependencies, civilCraftModules } from '../src/civilcraft.mjs';
 
 const civilRevision = 'a83c0c1011ef1c0d4bb9f2e9c39bc18a4cf016f7';
 const repo = fileURLToPath(new URL('..', import.meta.url));
@@ -40,36 +40,54 @@ async function buildApp(checkout, stage, licenses) {
   const modules = Object.entries(civilCraftModules)
     .map(([file, names]) => `export { ${names.join(', ')} } from './${file}';`)
     .join('\n');
-  const dependencies = ['delaunator', 'robust-predicates'];
-  const alias = Object.fromEntries(dependencies.map((name) => [name, fileURLToPath(import.meta.resolve(name))]));
-
+  const alias = Object.fromEntries(civilCraftDependencies.map((name) => [name, fileURLToPath(import.meta.resolve(name))]));
+  const bundled = await build({
+    absWorkingDir: repo,
+    stdin: { contents: modules, resolveDir: join(checkout, 'app'), sourcefile: 'stationform-civilcraft.mjs' },
+    outfile: join(stage, 'vendor/civilcraft.mjs'),
+    platform: 'node',
+    format: 'esm',
+    target: 'node24',
+    bundle: true,
+    alias,
+    legalComments: 'eof',
+    metafile: true,
+    banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },
+  });
   await Promise.all([
     ...['desktop', 'src', 'fixtures'].map((dir) => cp(join(repo, dir), join(stage, dir), { recursive: true })),
     writeFile(join(stage, 'package.json'), JSON.stringify({
       name: pkg.name, version: pkg.version, main: 'desktop/main.mjs', private: true, license: pkg.license,
     }, null, 2) + '\n'),
-    build({
-      stdin: { contents: modules, resolveDir: join(checkout, 'app'), sourcefile: 'stationform-civilcraft.mjs' },
-      outfile: join(stage, 'vendor/civilcraft.mjs'),
-      platform: 'node',
-      format: 'esm',
-      target: 'node24',
-      bundle: true,
-      alias,
-      legalComments: 'eof',
-    }),
     copyFile(join(repo, 'LICENSE'), join(licenses, 'StationForm-LICENSE.txt')),
     copyFile(join(checkout, 'LICENSE'), join(licenses, 'CivilCraft-LICENSE.txt')),
     copyFile(join(checkout, 'NOTICE'), join(licenses, 'CivilCraft-NOTICE.txt')),
-    ...dependencies.map((name) =>
-      copyFile(join(repo, 'node_modules', name, 'LICENSE'), join(licenses, `${name}-LICENSE.txt`))),
-    writeFile(join(licenses, 'SOURCE.txt'), [
-      'CivilCraft calculation and export modules compiled into one JavaScript module by StationForm.',
-      `https://github.com/getcadcraft/civilcraft/tree/${civilRevision}`,
-      ...dependencies.map((name) => `${name} ${pkg.devDependencies[name]} — https://www.npmjs.com/package/${name}`),
-      '',
-    ].join('\n')),
+    recordBundleLicenses(bundled.metafile, licenses),
   ]);
+}
+
+async function recordBundleLicenses(metafile, output) {
+  const packageDirs = new Set();
+  for (const file of Object.keys(metafile.inputs)) {
+    const parts = file.split('/');
+    const index = parts.lastIndexOf('node_modules');
+    if (index < 0) continue;
+    const end = index + (parts[index + 1].startsWith('@') ? 3 : 2);
+    packageDirs.add(resolve(repo, parts.slice(0, end).join('/')));
+  }
+  const lines = [
+    'CivilCraft calculation, raster import and export modules compiled by StationForm.',
+    `https://github.com/getcadcraft/civilcraft/tree/${civilRevision}`,
+  ];
+  for (const directory of [...packageDirs].sort()) {
+    const { name, version, license } = JSON.parse(await readFile(join(directory, 'package.json'), 'utf8'));
+    const files = (await readdir(directory)).filter((file) => /^(licen[sc]e|notice|copying)(\.|$)/i.test(file));
+    const stem = name.replace(/[^a-z0-9.-]+/gi, '-') + '-' + version;
+    for (const file of files) await copyFile(join(directory, file), join(output, `${stem}-${file}`));
+    lines.push(`${name} ${version} (${license}) — https://www.npmjs.com/package/${name}`
+      + (files.length ? '' : ' — see legal notices retained in vendor/civilcraft.mjs.'));
+  }
+  await writeFile(join(output, 'SOURCE.txt'), lines.join('\n') + '\n');
 }
 
 async function run() {
