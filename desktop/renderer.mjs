@@ -122,7 +122,9 @@ function updateExportButtons() {
   const current = study && ui.station.valueAsNumber === study.station.value
     && sameBuilding && sameRoad && sameLink
     && alternatives.every(({ plazaLevel }, index) => plazaLevel === study.alternatives[index].plazaLevel);
-  for (const button of exportButtons) button.disabled = !current;
+  for (const button of exportButtons) {
+    button.disabled = !current || (button.hasAttribute('data-requires-building') && !study.stationBuilding);
+  }
 }
 
 function message(text, error = false) {

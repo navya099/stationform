@@ -198,6 +198,21 @@ assert.ok(study.alternatives[1].earthwork.fill > study.alternatives[0].earthwork
 
 const revision = '1234567890abcdef';
 const planDxf = writeStudyDxf(civil.writeDxf, study, revision, 'plan', 1);
+const buildingPlan = writeStudyDxf((drawing) => ({ text: drawing }), study, revision, 'building-plan', 1);
+const buildingElevations = writeStudyDxf((drawing) => ({ text: drawing }), study, revision, 'building-elevations', 1);
+assert.equal(buildingPlan.units, 'm');
+assert.deepEqual(buildingPlan.entities[0].pts, study.stationBuilding.footprint);
+assert.ok(buildingPlan.entities[0].closed);
+const elevationOutlines = buildingElevations.entities.filter(({ type }) => type === 'poly');
+assert.deepEqual(elevationOutlines.map(({ pts }) => [pts[1].x - pts[0].x, pts[0].y, pts[2].y]),
+  [[24, 21, 27], [20, 21, 27]]);
+for (const view of ['building-plan', 'building-elevations']) {
+  const drawing = writeStudyDxf(civil.writeDxf, study, revision, view, 1);
+  assert.match(drawing, /STATION_BUILDING/);
+  assert.ok(drawing.includes(revision));
+  assert.throws(() => writeStudyDxf(civil.writeDxf, { ...study, stationBuilding: undefined }, revision, view, 1),
+    /역사 본체를 배치/);
+}
 const sectionDxf = writeStudyDxf(civil.writeDxf, study, revision, 'section', 1);
 const csv = writeEarthworkCsv(study, revision);
 const ifc = writeStudyIfc(civil.writeCivilIfc, calculation, 1, { name: 'StationForm', revision });

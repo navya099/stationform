@@ -87,14 +87,66 @@ function sectionEntities(study, alternative) {
   ];
 }
 
+function buildingDrawing(building, view) {
+  if (!building) throw new Error('역사 본체를 배치한 뒤 건축 도면을 저장하세요.');
+  const { footprint, length, width, height, floorLevel, roofLevel } = building;
+  const metres = (value) => value.toFixed(2) + ' m';
+  if (view === 'building-plan') {
+    const minX = Math.min(...footprint.map(({ x }) => x));
+    const maxY = Math.max(...footprint.map(({ y }) => y));
+    return {
+      title: '역사 본체 개념 평면',
+      anchor: { x: minX, y: maxY + 4 },
+      entities: [
+        polyline('STATION_BUILDING', footprint, true),
+        label(minX, maxY + 2, `길이 ${metres(length)} / 폭 ${metres(width)}`),
+        label(minX, maxY + 0.5, `바닥 표고 ${metres(floorLevel)}`),
+      ],
+    };
+  }
+
+  const entities = [];
+  const projections = [
+    { offset: 0, span: length, name: '선로 방향 입면' },
+    { offset: length + 18, span: width, name: '선로 직각 방향 입면' },
+  ];
+  for (const { offset, span, name } of projections) {
+    entities.push(
+      polyline('STATION_BUILDING', [
+        { x: offset, y: floorLevel }, { x: offset + span, y: floorLevel },
+        { x: offset + span, y: roofLevel }, { x: offset, y: roofLevel },
+      ], true),
+      label(offset, roofLevel + 2.5, name),
+      label(offset, roofLevel + 1, `지붕 표고 ${metres(roofLevel)}`),
+      label(offset, floorLevel - 1.5, `바닥 표고 ${metres(floorLevel)}`),
+      label(offset, floorLevel - 3, `폭 ${metres(span)} / 높이 ${metres(height)}`),
+    );
+  }
+  return { title: '역사 본체 개념 입면', anchor: { x: 0, y: roofLevel + 2 }, entities };
+}
+
 export function writeStudyDxf(writeDxf, study, revision, view, selected) {
   const alternative = Number.isInteger(selected) ? study.alternatives[selected] : undefined;
   if (!alternative) throw new Error('내보낼 대안을 선택하세요.');
-  const isPlan = view === 'plan';
-  if (!isPlan && view !== 'section') throw new Error('지원하지 않는 DXF 도면입니다.');
-  const entities = isPlan ? planEntities(study, alternative) : sectionEntities(study, alternative);
-  const anchor = isPlan ? study.section.line[0] : { x: 0, y: study.station.railLevel };
-  const title = isPlan ? '배치 평면' : 'A–A 횡단면';
+  let drawing;
+  switch (view) {
+    case 'plan':
+      drawing = { title: '배치 평면', anchor: study.section.line[0], entities: planEntities(study, alternative) };
+      break;
+    case 'section':
+      drawing = {
+        title: 'A–A 횡단면', anchor: { x: 0, y: study.station.railLevel },
+        entities: sectionEntities(study, alternative),
+      };
+      break;
+    case 'building-plan':
+    case 'building-elevations':
+      drawing = buildingDrawing(study.stationBuilding, view);
+      break;
+    default:
+      throw new Error('지원하지 않는 DXF 도면입니다.');
+  }
+  const { title, anchor, entities } = drawing;
   const buildingType = study.stationBuilding ? ` / ${study.stationBuilding.label}` : '';
   entities.push(label(anchor.x, anchor.y + 3,
     `${title}${buildingType} / ${study.station.value} m / 대안 ${alternative.name} / ID ${revision}`));

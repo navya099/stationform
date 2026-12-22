@@ -21,6 +21,8 @@ const sampleOptions = new URL('../fixtures/concept-study.json', import.meta.url)
 const projectFilters = [{ name: 'StationForm 프로젝트', extensions: ['stationform'] }];
 const exportFormats = new Map([
   ['plan', { label: '배치 평면', extension: 'dxf' }],
+  ['building-plan', { label: '역사 개념 평면', extension: 'dxf', requiresBuilding: true }],
+  ['building-elevations', { label: '역사 개념 입면', extension: 'dxf', requiresBuilding: true }],
   ['section', { label: '횡단면', extension: 'dxf' }],
   ['earthwork', { label: '토공량 비교표', extension: 'csv' }],
   ['model', { label: '개념 모델', extension: 'ifc' }],
@@ -211,6 +213,7 @@ function openWindow(engine) {
     if (kind !== 'earthwork' && (!Number.isInteger(selected) || !result.alternatives[selected])) {
       throw new Error('내보낼 대안을 선택하세요.');
     }
+    if (format.requiresBuilding && !result.stationBuilding) throw new Error('역사 본체를 먼저 배치하세요.');
     const altNumber = kind === 'earthwork' ? '' : `-alt-${selected + 1}`;
     const ext = format.extension;
     const notes = kind === 'report' ? reportNotes(report) : undefined;
