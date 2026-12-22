@@ -7,6 +7,7 @@ const layers = {
   PEDESTRIAN_LINK: 4,
   PEDESTRIAN_UNDERPASS: 4,
   STATION_BUILDING: 6,
+  STATION_SPACE: 4,
   GRADING_LIMIT: 94,
   SECTION_CUT: 2,
   EXISTING_GROUND: 8,
@@ -87,7 +88,7 @@ function sectionEntities(study, alternative) {
   ];
 }
 
-function buildingDrawing(building, view) {
+function buildingDrawing(building, view, layout) {
   if (!building) throw new Error('역사 본체를 배치한 뒤 건축 도면을 저장하세요.');
   const { footprint, length, width, height, floorLevel, roofLevel } = building;
   const metres = (value) => value.toFixed(2) + ' m';
@@ -99,6 +100,10 @@ function buildingDrawing(building, view) {
       anchor: { x: minX, y: maxY + 4 },
       entities: [
         polyline('STATION_BUILDING', footprint, true),
+        ...(layout?.spaces ?? []).flatMap(({ name, area, footprint: outline, center }) => [
+          polyline('STATION_SPACE', outline, true),
+          label(center.x, center.y, `${name} ${area.toFixed(2)} m²`, 0.55),
+        ]),
         label(minX, maxY + 2, `길이 ${metres(length)} / 폭 ${metres(width)}`),
         label(minX, maxY + 0.5, `바닥 표고 ${metres(floorLevel)}`),
       ],
@@ -141,7 +146,7 @@ export function writeStudyDxf(writeDxf, study, revision, view, selected) {
       break;
     case 'building-plan':
     case 'building-elevations':
-      drawing = buildingDrawing(study.stationBuilding, view);
+      drawing = buildingDrawing(study.stationBuilding, view, study.spaceLayout);
       break;
     default:
       throw new Error('지원하지 않는 DXF 도면입니다.');

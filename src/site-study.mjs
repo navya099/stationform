@@ -1,3 +1,4 @@
+import { layOutStationSpaces } from './station-spaces.mjs';
 import { buildStationMass } from './station-mass.mjs';
 import { assertDemCrs } from './dem-terrain.mjs';
 import { buildPedestrianLink, pedestrianLevels } from './pedestrian-link.mjs';
@@ -75,6 +76,7 @@ export function calculateSiteStudy(civil, xml, options, dem, surfaceFile) {
   const stationBuilding = buildStationMass(
     options.stationBuilding, reference, railLevel, station, range, section, ground.elevationAt(x, y),
   );
+  const spaceLayout = layOutStationSpaces(stationBuilding, options.spaceProgram);
   const accessRoad = buildAccessRoad(civil, options.accessRoad, plaza.boundary, ground);
   const pedestrianLink = buildPedestrianLink(civil, options.pedestrianLink, plaza.boundary, stationBuilding, reference, ground);
   const line = [offsetPoint(reference, -section.left), { x, y }, offsetPoint(reference, section.right)];
@@ -102,6 +104,7 @@ export function calculateSiteStudy(civil, xml, options, dem, surfaceFile) {
     track: { name: track.name, profile: profileInput.name },
     station: { value: station, x, y, railLevel },
     ...(stationBuilding && { stationBuilding }),
+    ...(spaceLayout && { spaceLayout }),
     ...(accessRoad && { accessRoad }),
     ...(pedestrianLink && { pedestrianLink }),
     plan: {

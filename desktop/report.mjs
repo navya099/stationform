@@ -59,6 +59,17 @@ async function render() {
       row.insertCell().textContent = accessRoad.exceedsLimit ? '초과' : '범위 내';
     }
   }
+  const layout = study.spaceLayout;
+  if (layout) {
+    element('space-program').hidden = false;
+    for (const { name, area } of [...layout.spaces,
+      { name: '배정 면적 합계', area: layout.allocatedArea },
+      { name: '미배정 면적', area: layout.remainingArea }]) {
+      const row = element('space-areas').insertRow();
+      row.insertCell().textContent = name;
+      row.insertCell().textContent = format(area);
+    }
+  }
   const link = study.pedestrianLink;
   if (link) {
     element('link-review').hidden = document.querySelector('[data-link-legend]').hidden = false;

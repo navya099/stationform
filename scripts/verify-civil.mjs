@@ -203,6 +203,15 @@ const buildingElevations = writeStudyDxf((drawing) => ({ text: drawing }), study
 assert.equal(buildingPlan.units, 'm');
 assert.deepEqual(buildingPlan.entities[0].pts, study.stationBuilding.footprint);
 assert.ok(buildingPlan.entities[0].closed);
+assert.deepEqual(study.spaceLayout.spaces.map(({ name, area }) => [name, area]),
+  [['대합실', 160], ['운영실', 60], ['지원 공간', 40]]);
+assert.equal(study.spaceLayout.remainingArea, 220);
+const outlines = buildingPlan.entities.filter(({ layer }) => layer === 'STATION_SPACE');
+assert.equal(outlines.length, 3);
+assert.deepEqual(outlines[0].pts, [{ x: 38, y: 60 }, { x: 38, y: 40 }, { x: 46, y: 40 }, { x: 46, y: 60 }]);
+assert.throws(() => calculateSiteStudy(civil, xml, { ...options, spaceProgram: [{ name: '대합실', area: 481 }] }),
+  /바닥 면적을 초과/);
+assert.equal(calculateSiteStudy(civil, xml, { ...options, spaceProgram: undefined }).study.spaceLayout, undefined);
 const elevationOutlines = buildingElevations.entities.filter(({ type }) => type === 'poly');
 assert.deepEqual(elevationOutlines.map(({ pts }) => [pts[1].x - pts[0].x, pts[0].y, pts[2].y]),
   [[24, 21, 27], [20, 21, 27]]);

@@ -3,6 +3,7 @@
   "profileIndex": 0,
   "surfaceIndex": 0,
   "station": 1050,
+  "spaceProgram": [{"name": "대합실", "area": 160}, {"name": "운영실", "area": 60}, {"name": "지원 공간", "area": 40}],
   "stationBuilding": { "length": 24, "width": 20, "height": 6, "floorAboveRail": 8 },
   "accessRoad": { "x": 50, "y": 5, "width": 6, "plazaEdge": 1, "maxGradePercent": 8 },
   "pedestrianLink": { "type": "bridge", "width": 3, "plazaEdge": 3, "offset": 0 },
