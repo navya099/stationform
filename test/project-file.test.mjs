@@ -75,3 +75,10 @@ test('a project embeds the DEM TIN without a source file path', async (context) 
     /DEM 지표면 데이터가 유효하지 않습니다/);
   assert.deepEqual((await readProjectFile(path)).dem, dem);
 });
+
+test('external LandXML terrain is kept in the project', async (context) => {
+  const { project, path } = await projectFixture(context);
+  const surfaceFile = { name: 'terrain.xml', content: '<LandXML><Surfaces/></LandXML>' };
+  await writeProjectFile(path, { ...project, surfaceFile });
+  assert.deepEqual((await readProjectFile(path)).surfaceFile, surfaceFile);
+});

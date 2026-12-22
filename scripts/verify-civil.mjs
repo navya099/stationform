@@ -32,6 +32,20 @@ assert.deepEqual(dem.pts[0], { x: 0, y: 100, z: 11 });
 const alignmentOnly = xml.replace(/<Surfaces>[\s\S]+?<\/Surfaces>/, '');
 const demStudy = calculateSiteStudy(civil, alignmentOnly, options, dem);
 assert.equal(demStudy.study.terrain.kind, 'dem');
+const surfaceOnly = { name: 'terrain.xml', content: xml.replace(/<Alignments>[\s\S]+?<\/Alignments>/, '')
+  .replace(/(<P id="\d+">[^<]+ )10(<\/P>)/g, (match, start, end) => start + '11' + end) };
+const external = calculateSiteStudy(civil, alignmentOnly, options, undefined, surfaceOnly);
+assert.match(external.study.terrain.name, /^terrain\.xml/);
+const withEpsg = (content, epsg) => content.replace('</LandXML>', `<CoordinateSystem epsgCode="${epsg}"/></LandXML>`);
+assert.throws(() => calculateSiteStudy(civil, withEpsg(alignmentOnly, 5186), options, undefined, {
+  ...surfaceOnly, content: withEpsg(surfaceOnly.content, 5179),
+}), /EPSG 좌표계가 다릅니다/);
+assert.equal(external.study.accessRoad.connectionLevel, 11);
+assert.ok(Math.abs(external.study.alternatives[1].earthwork.fill - demStudy.study.alternatives[1].earthwork.fill) < 0.1);
+assert.throws(() => calculateSiteStudy(civil, alignmentOnly, options, undefined, {
+  name: 'invalid.xml', content: alignmentOnly,
+}), /별도 LandXML 지표면/);
+
 assert.equal(demStudy.study.accessRoad.connectionLevel, 11);
 assert.ok(Math.abs(demStudy.study.alternatives[0].earthwork.fill) < 1e-6);
 assert.ok(demStudy.study.alternatives[1].earthwork.fill < study.alternatives[1].earthwork.fill);

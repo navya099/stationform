@@ -20,11 +20,11 @@ function offsetPoint(reference, offset) {
     y: reference.y - Math.cos(reference.dir) * offset,
   };
 }
-export function studySite(civil, xml, options, dem) {
-  return calculateSiteStudy(civil, xml, options, dem).study;
+export function studySite(civil, xml, options, dem, surfaceFile) {
+  return calculateSiteStudy(civil, xml, options, dem, surfaceFile).study;
 }
 
-export function calculateSiteStudy(civil, xml, options, dem) {
+export function calculateSiteStudy(civil, xml, options, dem, surfaceFile) {
   const { trackIndex, profileIndex, surfaceIndex, station, platform, section, plaza, alternatives, volumeCell } = options;
   const project = civil.readLandXml(xml);
   if (project.units !== 'm') throw new Error('미터 단위 LandXML이 필요합니다.');
@@ -32,7 +32,8 @@ export function calculateSiteStudy(civil, xml, options, dem) {
   const track = select(project.alignments, trackIndex, '선형');
   const profileInput = select(track.profiles, profileIndex, '종단');
   if (dem) assertDemCrs(dem, project.coordinateSystem);
-  const terrain = dem ? { ...dem, breaklines: [] } : select(project.surfaces, surfaceIndex, '현황 지표면');
+  const external = surfaceFile ? readLandXmlSurface(civil, surfaceFile, project.coordinateSystem, surfaceIndex) : undefined;
+  const terrain = external?.terrain ?? (dem ? { ...dem, breaklines: [] } : select(project.surfaces, surfaceIndex, '현황 지표면'));
   const alignment = civil.buildAlignment(track);
   const profile = civil.buildProfile(profileInput.pvis);
   const { surface: ground } = civil.surfaceFromFaces(terrain);
@@ -97,7 +98,7 @@ export function calculateSiteStudy(civil, xml, options, dem) {
 
   const study = {
     units: { length: 'm', area: 'm²', volume: 'm³' },
-    terrain: { kind: dem ? 'dem' : 'landxml', name: terrain.name },
+    terrain: { kind: dem ? 'dem' : 'landxml', name: surfaceFile ? surfaceFile.name + ' · ' + terrain.name : terrain.name },
     track: { name: track.name, profile: profileInput.name },
     station: { value: station, x, y, railLevel },
     ...(stationBuilding && { stationBuilding }),
@@ -146,6 +147,17 @@ export function calculateSiteStudy(civil, xml, options, dem) {
       };
     }),
   };
-  const sourceCrs = project.coordinateSystem ?? (dem?.epsgCode ? { epsgCode: dem.epsgCode } : undefined);
+  const sourceCrs = project.coordinateSystem ?? external?.coordinateSystem ?? (dem?.epsgCode ? { epsgCode: dem.epsgCode } : undefined);
   return { study, proposedSurfaces, platformDeck: planPoints, sourceCrs };
+}
+
+export function readLandXmlSurface(civil, file, alignmentCrs, index = 0) {
+  const project = civil.readLandXml(file.content);
+  if (project.units !== 'm') throw new Error('별도 지표면은 미터 단위 LandXML이어야 합니다.');
+  const terrainCrs = project.coordinateSystem;
+  if (alignmentCrs?.epsgCode && terrainCrs?.epsgCode && alignmentCrs.epsgCode !== terrainCrs.epsgCode) {
+    throw new Error('선형과 지표면 LandXML의 EPSG 좌표계가 다릅니다.');
+  }
+  const terrain = select(project.surfaces, index, '별도 LandXML 지표면');
+  return { terrain, coordinateSystem: terrainCrs };
 }

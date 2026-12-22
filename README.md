@@ -36,9 +36,11 @@ npm run --silent study:civil -- ../civilcraft fixtures/concept-station.xml fixtu
 npm run verify:civil -- ../civilcraft
 ```
 
-**DEM 열기**에서 미터 단위 GeoTIFF(`.tif`, `.tiff`) 또는 ESRI ASCII Grid(`.asc`)를 선택하면 LandXML의 지표면 대신 DEM을 현황 지형으로 사용한다. 같은 이름의 `.prj`가 있으면 ASCII Grid와 함께 읽는다. DEM과 LandXML은 같은 평면 좌표계와 수직 기준으로 준비한다. 두 자료에 EPSG가 있고 값이 다르면 가져오기를 중단한다. 직접 좌표 변환이나 수직 기준 변환은 적용하지 않는다.
+**지표면 열기**에서 미터 단위 GeoTIFF(`.tif`, `.tiff`) 또는 ESRI ASCII Grid(`.asc`)를 선택하면 LandXML의 지표면 대신 DEM을 현황 지형으로 사용한다. 같은 이름의 `.prj`가 있으면 ASCII Grid와 함께 읽는다. DEM과 LandXML은 같은 평면 좌표계와 수직 기준으로 준비한다. 두 자료에 EPSG가 있고 값이 다르면 가져오기를 중단한다. 직접 좌표 변환이나 수직 기준 변환은 적용하지 않는다.
 
-이 버전은 빈 격자점이 없는 2×2 이상, 최대 250,000 격자점의 DEM에서 셀 중심을 사용해 TIN을 구축한다. 프로젝트에는 변환한 TIN이 포함되므로 DEM 원본을 옮겨도 지형을 복원할 수 있다. **DEM 해제**를 누르면 LandXML 지표면으로 돌아간다.
+이 버전은 빈 격자점이 없는 2×2 이상, 최대 250,000 격자점의 DEM에서 셀 중심을 사용해 TIN을 구축한다. 프로젝트에는 변환한 TIN이 포함되므로 DEM 원본을 옮겨도 지형을 복원할 수 있다. **별도 지표면 해제**를 누르면 LandXML 지표면으로 돌아간다.
+
+**지표면 열기**에서 별도 LandXML도 선택할 수 있다. 설계 조건의 지표면 인덱스로 TIN을 선택하며 파일 내용을 프로젝트에 저장한다. 선형 LandXML과 지표면 LandXML에 EPSG가 모두 있으면 두 값이 일치해야 한다.
 
 [샘플 설계 조건](fixtures/concept-study.json)에서 선형·종단·지표면 인덱스는 0부터 시작한다. 오프셋은 측점 증가 방향을 기준으로 우측이 양수이며, 절·성토 사면은 수평 거리와 높이의 비율(H:V)로 입력한다. 토공량은 대안별 사면 접합 경계 안에서 격자로 근사한다.
 

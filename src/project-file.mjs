@@ -33,7 +33,12 @@ function validate(project) {
   }
   const report = reportNotes(project.report);
   const dem = project.dem == null ? undefined : validateDemTerrain(project.dem);
-  return { source, settings, selected, ...(report && { report }), ...(dem && { dem }) };
+  const { surfaceFile } = project;
+  if (surfaceFile != null && (!named(surfaceFile.name) || !named(surfaceFile.content) || dem)) {
+    throw new Error('프로젝트의 별도 LandXML 지표면 입력이 유효하지 않습니다.');
+  }
+  return { source, settings, selected, ...(report && { report }), ...(dem && { dem }),
+    ...(surfaceFile && { surfaceFile: { name: surfaceFile.name, content: surfaceFile.content } }) };
 }
 
 export async function readProjectFile(path) {
@@ -41,7 +46,7 @@ export async function readProjectFile(path) {
   return validate(JSON.parse(content.replace(/^\uFEFF/, '')));
 }
 
-export async function writeProjectFile(path, { source, settings, selected, report, dem }) {
-  const project = validate({ format: FORMAT, version: VERSION, source, settings, selected, report, dem });
+export async function writeProjectFile(path, { source, settings, selected, report, dem, surfaceFile }) {
+  const project = validate({ format: FORMAT, version: VERSION, source, settings, selected, report, dem, surfaceFile });
   await writeLocalFile(path, JSON.stringify({ format: FORMAT, version: VERSION, ...project }, null, 2) + '\n');
 }

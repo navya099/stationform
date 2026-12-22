@@ -281,7 +281,7 @@ ui['open-dem'].addEventListener('click', () => task(async () => {
   dirty = true;
   study = undefined;
   present();
-  message('DEM 지표면을 불러왔습니다. LandXML과 같은 좌표·표고 기준을 사용하는지 확인한 뒤 계산을 적용하세요.');
+  message('별도 지표면을 불러왔습니다. LandXML과 같은 좌표·표고 기준을 사용하는지 확인한 뒤 계산을 적용하세요.');
 }));
 ui['remove-dem'].addEventListener('click', () => task(async () => {
   await window.stationForm.removeDem();
@@ -289,7 +289,7 @@ ui['remove-dem'].addEventListener('click', () => task(async () => {
   dirty = true;
   study = undefined;
   present();
-  message('LandXML 지표면을 선택했습니다. 계산을 적용하세요.');
+  message('선형 파일에 포함된 지표면을 선택했습니다. 계산을 적용하세요.');
 }));
 ui['open-settings'].addEventListener('click', () => task(async () => {
   if (settingsEdited && !await window.stationForm.confirmDiscard()) return;

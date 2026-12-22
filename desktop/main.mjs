@@ -9,7 +9,7 @@ import { loadCivilCraft } from '../src/civilcraft.mjs';
 import { assertDemCrs, importDemTerrain } from '../src/dem-terrain.mjs';
 import { writeLocalFile } from '../src/local-files.mjs';
 import { readProjectFile, reportNotes, writeProjectFile } from '../src/project-file.mjs';
-import { calculateSiteStudy } from '../src/site-study.mjs';
+import { calculateSiteStudy, readLandXmlSurface } from '../src/site-study.mjs';
 import { stationBuildingInput } from '../src/station-mass.mjs';
 import { writeEarthworkCsv, writeStudyDxf } from '../src/study-exports.mjs';
 import { writeStudyIfc } from '../src/study-ifc.mjs';
@@ -57,6 +57,7 @@ function openWindow(engine) {
 
   let source;
   let dem;
+  let surfaceFile;
   let settings;
   let projectPath;
   let lastStudy;
@@ -140,6 +141,7 @@ function openWindow(engine) {
     const result = fields(nextSettings);
     source = { name: 'concept-station.xml', content: xml };
     dem = undefined;
+    surfaceFile = undefined;
     settings = nextSettings;
     projectPath = undefined;
     lastStudy = undefined;
@@ -150,19 +152,30 @@ function openWindow(engine) {
     if (!path) return null;
     const nextSource = await readDocument(path);
     if (dem) assertDemCrs(dem, engine.readLandXml(nextSource.content).coordinateSystem);
+    if (surfaceFile) readLandXmlSurface(engine, surfaceFile, engine.readLandXml(nextSource.content).coordinateSystem, settings?.options.surfaceIndex);
     source = nextSource;
     lastStudy = undefined;
     return source.name;
   });
   handle('study:dem', async () => {
-    const path = await choosePath([{ name: 'DEM (GeoTIFF, ASCII Grid)', extensions: ['tif', 'tiff', 'asc'] }]);
+    const path = await choosePath([{ name: '지표면 (DEM, LandXML)', extensions: ['tif', 'tiff', 'asc', 'xml', 'landxml'] }]);
     if (!path) return null;
-    dem = await importDemTerrain(engine, path, source ? engine.readLandXml(source.content).coordinateSystem : null);
+    const sourceCrs = source ? engine.readLandXml(source.content).coordinateSystem : null;
+    if (/\.(?:xml|landxml)$/i.test(path)) {
+      const file = await readDocument(path);
+      readLandXmlSurface(engine, file, sourceCrs, settings?.options.surfaceIndex);
+      surfaceFile = file;
+      dem = undefined;
+    } else {
+      dem = await importDemTerrain(engine, path, sourceCrs);
+      surfaceFile = undefined;
+    }
     lastStudy = undefined;
-    return dem.name;
+    return surfaceFile?.name ?? dem.name;
   });
   handle('study:remove-dem', () => {
     dem = undefined;
+    surfaceFile = undefined;
     lastStudy = undefined;
   });
   handle('study:settings', async () => {
@@ -178,11 +191,12 @@ function openWindow(engine) {
   handle('study:run', (station, levels, building, road, link) => {
     lastStudy = undefined;
     const options = updatedOptions(station, levels, building, road, link);
-    const calculation = calculateSiteStudy(engine, source.content, options, dem);
+    const calculation = calculateSiteStudy(engine, source.content, options, dem, surfaceFile);
     const input = JSON.stringify(options);
     const hash = createHash('sha256').update(source.content).update('\0').update(input);
     if (options.accessRoad) hash.update('\0access-road-grading-v1');
     if (dem) hash.update('\0dem-terrain\0').update(JSON.stringify(dem));
+    if (surfaceFile) hash.update('\0landxml-surface\0').update(JSON.stringify(surfaceFile));
     const revision = hash.digest('hex').slice(0, 16);
     lastStudy = { calculation, input, revision };
     return calculation.study;
@@ -223,12 +237,12 @@ function openWindow(engine) {
     const result = {
       projectName: basename(path),
       source: project.source.name,
-      demName: project.dem?.name,
+      demName: project.surfaceFile?.name ?? project.dem?.name,
       selected: project.selected,
       report: project.report,
       ...fields(project.settings),
     };
-    ({ source, settings, dem } = project);
+    ({ source, settings, dem, surfaceFile } = project);
     projectPath = path;
     lastStudy = undefined;
     return result;
@@ -242,7 +256,7 @@ function openWindow(engine) {
       if (!path) return null;
     }
     const savedSettings = { ...settings, options };
-    await writeProjectFile(path, { source, settings: savedSettings, selected, report, dem });
+    await writeProjectFile(path, { source, settings: savedSettings, selected, report, dem, surfaceFile });
     settings = savedSettings;
     projectPath = path;
     return basename(path);
