@@ -8,6 +8,7 @@ const ui = Object.fromEntries([
   'report-intent', 'report-rationale',
   'building-enabled', 'building-fields', 'building-length', 'building-width', 'building-height',
   'building-type', 'building-clearance', 'building-offset-label', 'building-summary', 'building-levels', 'building-area',
+  'space-rows', 'add-space', 'space-summary',
   'road-enabled', 'road-fields', 'road-x', 'road-y', 'road-width', 'road-edge', 'road-limit',
   'road-results', 'road-overview', 'road-grades', 'volume-scope',
   'link-enabled', 'link-fields', 'link-type', 'link-width', 'link-edge', 'link-offset', 'link-offset-row',
@@ -29,6 +30,7 @@ const buildingFields = {
 };
 const format = new Intl.NumberFormat('ko-KR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 let study;
+let calculatedSpaces;
 let alternatives = [];
 let selected = 0;
 let projectName;
@@ -97,6 +99,40 @@ function showBuildingOffset(building) {
   ui['building-clearance'].value = building?.[dataset.key] ?? dataset.default;
 }
 
+function readSpaces() {
+  return Array.from(ui['space-rows'].children, (row) => {
+    const [name, area] = row.querySelectorAll('input');
+    return { name: name.value.trim(), area: area.valueAsNumber };
+  });
+}
+
+function appendSpace({ name = '', area = '' } = {}) {
+  const row = document.createElement('div');
+  row.className = 'space-row';
+  const nameField = document.createElement('input');
+  nameField.value = name;
+  nameField.placeholder = '공간 이름';
+  nameField.setAttribute('aria-label', '공간 이름');
+  const areaField = document.createElement('input');
+  areaField.type = 'number';
+  areaField.step = 'any';
+  areaField.value = area;
+  areaField.placeholder = 'm²';
+  areaField.setAttribute('aria-label', '공간 면적 (m²)');
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.textContent = '삭제';
+  remove.addEventListener('click', () => {
+    const next = row.nextElementSibling ?? row.previousElementSibling;
+    row.remove();
+    (next?.querySelector('input') ?? ui['add-space']).focus();
+    studyChanged();
+  });
+  row.append(nameField, areaField, remove);
+  ui['space-rows'].append(row);
+  return nameField;
+}
+
 function readReportNotes() {
   return { intent: ui['report-intent'].value, rationale: ui['report-rationale'].value };
 }
@@ -120,8 +156,12 @@ function updateExportButtons() {
     ? Object.entries(link).every(([key, value]) => value === study?.pedestrianLink?.[key])
     : !study?.pedestrianLink;
   const current = study && ui.station.valueAsNumber === study.station.value
-    && sameBuilding && sameRoad && sameLink
+    && sameBuilding && sameRoad && sameLink && calculatedSpaces === JSON.stringify(readSpaces())
     && alternatives.every(({ plazaLevel }, index) => plazaLevel === study.alternatives[index].plazaLevel);
+  const spaces = current ? study.spaceLayout : undefined;
+  ui['space-summary'].textContent = spaces
+    ? `배정 ${format.format(spaces.allocatedArea)} m² · 미배정 ${format.format(spaces.remainingArea)} m²`
+    : '';
   for (const button of exportButtons) {
     button.disabled = !current || (button.hasAttribute('data-requires-building') && !study.stationBuilding);
   }
@@ -209,6 +249,8 @@ function showSettings(result) {
   ui.alternative.value = selected;
   ui['plaza-level'].value = alternatives[selected].plazaLevel ?? '';
   showBuilding(result.stationBuilding);
+  ui['space-rows'].replaceChildren();
+  for (const space of result.spaceProgram) appendSpace(space);
   ui['road-enabled'].checked = Boolean(result.accessRoad);
   ui['road-fields'].hidden = !result.accessRoad;
   for (const [key, field] of Object.entries(roadFields)) field.value = result.accessRoad?.[key] ?? field.defaultValue;
@@ -236,7 +278,9 @@ async function run() {
   study = undefined;
   present();
   message('계산 중');
-  study = await window.stationForm.run(...studyInput(), readBuilding(), readRoad(), readLink());
+  const spaces = readSpaces();
+  study = await window.stationForm.run(...studyInput(), readBuilding(), readRoad(), readLink(), spaces);
+  calculatedSpaces = JSON.stringify(spaces);
   present();
   message('계산 완료');
 }
@@ -322,6 +366,11 @@ ui['plaza-level'].addEventListener('input', () => {
   studyChanged();
 });
 ui.station.addEventListener('input', studyChanged);
+ui['space-rows'].addEventListener('input', studyChanged);
+ui['add-space'].addEventListener('click', () => {
+  appendSpace().focus();
+  studyChanged();
+});
 ui['building-enabled'].addEventListener('change', () => {
   ui['building-fields'].hidden = ui['building-fields'].disabled = !ui['building-enabled'].checked;
   if (!ui['building-enabled'].checked) ui['link-enabled'].checked = false;
@@ -378,7 +427,7 @@ ui['open-project'].addEventListener('click', () => task(async () => {
   await run();
 }));
 ui['save-project'].addEventListener('click', () => task(async () => {
-  const name = await window.stationForm.saveProject(...studyInput(), selected, readReportNotes(), readBuilding(), readRoad(), readLink());
+  const name = await window.stationForm.saveProject(...studyInput(), selected, readReportNotes(), readBuilding(), readRoad(), readLink(), readSpaces());
   if (!name) return;
   projectName = name;
   dirty = settingsEdited = false;
@@ -396,7 +445,7 @@ for (const field of [ui['report-intent'], ui['report-rationale']]) {
 for (const button of exportButtons) {
   button.addEventListener('click', () => task(async () => {
     const name = await window.stationForm.exportStudy(
-      button.dataset.export, ...studyInput(), selected, readReportNotes(), readBuilding(), readRoad(), readLink(),
+      button.dataset.export, ...studyInput(), selected, readReportNotes(), readBuilding(), readRoad(), readLink(), readSpaces(),
     );
     if (name) message(`${name} 파일을 저장했습니다.`);
   }));

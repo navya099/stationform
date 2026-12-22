@@ -1,10 +1,16 @@
-export function layOutStationSpaces(building, program) {
-  if (!building || program == null) return undefined;
+export function stationSpaceProgram(program) {
+  if (program == null) return [];
   if (!Array.isArray(program) || !program.every((space) =>
     typeof space?.name === 'string' && space.name.trim()
       && Number.isFinite(space.area) && space.area > 0)) {
     throw new Error('공간 목록에 이름과 양수 면적(m²)을 입력하세요.');
   }
+  return program.map(({ name, area }) => ({ name: name.trim(), area }));
+}
+
+export function layOutStationSpaces(building, program) {
+  if (!building) return undefined;
+  program = stationSpaceProgram(program);
   if (!program.length) return undefined;
 
   const allocatedArea = program.reduce((sum, space) => sum + space.area, 0);
@@ -23,7 +29,7 @@ export function layOutStationSpaces(building, program) {
     coveredArea += area;
     const to = Math.min(1, coveredArea / building.footprintArea);
     return {
-      name: name.trim(), area,
+      name, area,
       footprint: [
         interpolate(leftStart, leftEnd, from), interpolate(rightStart, rightEnd, from),
         interpolate(rightStart, rightEnd, to), interpolate(leftStart, leftEnd, to),

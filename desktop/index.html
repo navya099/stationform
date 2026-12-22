@@ -49,6 +49,12 @@
             <label for="building-width">폭 (m)</label><input id="building-width" type="number" step="any" value="20" required>
             <label for="building-height">높이 (m)</label><input id="building-height" type="number" step="any" value="6" required>
             <label for="building-clearance" id="building-offset-label">레일면 대비 바닥 높이 (m)</label><input id="building-clearance" type="number" step="any" value="8" required>
+            <details class="space-program">
+              <summary>공간 목록</summary>
+              <div id="space-rows"></div>
+              <button type="button" id="add-space">공간 추가</button>
+              <p id="space-summary" class="result-context"></p>
+            </details>
           </fieldset>
         </fieldset>
         <details class="road-controls">

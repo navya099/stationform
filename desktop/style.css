@@ -100,3 +100,7 @@ tr[aria-current="true"] { color: var(--focus); }
   .results { grid-column: 2; border-left: 0; border-top: 1px solid var(--line); }
   .inputs { grid-row: span 2; }
 }
+
+.space-program { margin-top: .75rem; }
+.space-program summary { cursor: pointer; margin-bottom: .4rem; }
+.space-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(4.5rem, .65fr) auto; gap: .35rem; margin-bottom: .35rem; }
