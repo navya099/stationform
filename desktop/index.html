@@ -93,6 +93,19 @@
         <svg id="plan" viewBox="0 0 680 270" role="img" aria-label="선로, 승강장, 광장 및 횡단 절단선"></svg>
         <div class="legend"><span class="track-key">선로</span><span class="platform-key">승강장</span><span class="building-key" data-building-legend hidden>역사 본체</span><span class="plaza-key">역전광장</span><span class="road-key" data-road-legend hidden>진입로</span><span class="pedestrian-key" data-link-legend hidden>보행 연결시설</span><span class="grading-key">사면 접합선</span><span class="cut-key">횡단 절단선</span></div>
       </section>
+      <section id="building-plan-sheet" class="sheet" hidden>
+        <div class="sheet-heading">
+          <h2>역사 개념 평면</h2><span id="building-plan-dimensions"></span>
+          <button type="button" data-export="building-plan" data-requires-building aria-label="역사 개념 평면 DXF 저장" disabled>DXF 저장</button>
+        </div>
+        <svg id="building-plan" viewBox="0 0 680 210" role="img" aria-label="선로 방향을 가로축으로 표시한 역사 공간 구획"></svg>
+        <div id="building-plan-spaces" class="building-plan-spaces" hidden>
+          <table aria-label="역사 공간별 면적">
+            <thead><tr><th scope="col">구획</th><th scope="col">공간</th><th scope="col">면적 (m²)</th></tr></thead>
+            <tbody id="building-plan-rows"></tbody>
+          </table>
+        </div>
+      </section>
       <section class="sheet">
         <div class="sheet-heading"><h2>횡단면</h2><span id="section-name"></span><button type="button" data-export="section" aria-label="횡단면 DXF 저장" disabled>DXF 저장</button></div>
         <svg id="section" viewBox="0 0 680 240" role="img" aria-label="현황 및 계획 지표면 횡단면"></svg>
@@ -144,7 +157,6 @@
       </section>
       <section class="report-tools">
         <h2>역사 본체 도면</h2>
-        <button class="table-export" type="button" data-export="building-plan" data-requires-building disabled>평면 DXF</button>
         <button class="table-export" type="button" data-export="building-elevations" data-requires-building disabled>입면 DXF</button>
       </section>
       <section class="report-tools">

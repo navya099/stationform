@@ -104,3 +104,10 @@ tr[aria-current="true"] { color: var(--focus); }
 .space-program { margin-top: .75rem; }
 .space-program summary { cursor: pointer; margin-bottom: .4rem; }
 .space-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(4.5rem, .65fr) auto; gap: .35rem; margin-bottom: .35rem; }
+
+svg .building-outline { stroke: var(--building); fill: #222b38; }
+svg .building-space { stroke: var(--building); fill: #48344f; stroke-width: 1; }
+#building-plan text { fill: #f2e6f5; }
+.building-plan-spaces { padding: 0 .85rem .65rem; }
+.building-plan-spaces table { margin-top: 0; }
+.building-plan-spaces :is(td, th):nth-child(2) { text-align: left; overflow-wrap: anywhere; }

@@ -1,4 +1,4 @@
-import { drawPlan, drawSection } from './drawings.mjs';
+import { drawBuildingPlan, drawPlan, drawSection } from './drawings.mjs';
 
 const ui = Object.fromEntries([
   'open-project', 'save-project', 'project-name',
@@ -8,6 +8,7 @@ const ui = Object.fromEntries([
   'report-intent', 'report-rationale',
   'building-enabled', 'building-fields', 'building-length', 'building-width', 'building-height',
   'building-type', 'building-clearance', 'building-offset-label', 'building-summary', 'building-levels', 'building-area',
+  'building-plan-sheet', 'building-plan', 'building-plan-dimensions', 'building-plan-spaces', 'building-plan-rows',
   'space-rows', 'add-space', 'space-summary',
   'road-enabled', 'road-fields', 'road-x', 'road-y', 'road-width', 'road-edge', 'road-limit',
   'road-results', 'road-overview', 'road-grades', 'volume-scope',
@@ -158,6 +159,7 @@ function updateExportButtons() {
   const current = study && ui.station.valueAsNumber === study.station.value
     && sameBuilding && sameRoad && sameLink && calculatedSpaces === JSON.stringify(readSpaces())
     && alternatives.every(({ plazaLevel }, index) => plazaLevel === study.alternatives[index].plazaLevel);
+  ui['building-plan-sheet'].hidden = !current || !study.stationBuilding;
   const spaces = current ? study.spaceLayout : undefined;
   ui['space-summary'].textContent = spaces
     ? `배정 ${format.format(spaces.allocatedArea)} m² · 미배정 ${format.format(spaces.remainingArea)} m²`
@@ -192,6 +194,33 @@ function presentLink() {
   }
 }
 
+function presentBuildingPlan() {
+  const building = study?.stationBuilding;
+  ui['building-plan-rows'].replaceChildren();
+  if (!building) {
+    ui['building-plan'].replaceChildren();
+    return;
+  }
+
+  const layout = study.spaceLayout;
+  drawBuildingPlan(ui['building-plan'], building, layout);
+  ui['building-plan-dimensions'].textContent = `선로 방향 ${format.format(building.length)} m · 폭 ${format.format(building.width)} m`;
+  ui['building-plan-spaces'].hidden = !layout;
+  if (!layout) return;
+  for (const [index, { name, area }] of layout.spaces.entries()) {
+    const row = ui['building-plan-rows'].insertRow();
+    row.insertCell().textContent = index + 1;
+    row.insertCell().textContent = name;
+    row.insertCell().textContent = format.format(area);
+  }
+  if (layout.remainingArea > 0) {
+    const row = ui['building-plan-rows'].insertRow();
+    row.insertCell().textContent = '—';
+    row.insertCell().textContent = '미배정';
+    row.insertCell().textContent = format.format(layout.remainingArea);
+  }
+}
+
 function present() {
   const alternative = study?.alternatives[selected];
   ui.plan.replaceChildren();
@@ -199,6 +228,7 @@ function present() {
   ui.volumes.replaceChildren();
   ui['road-grades'].replaceChildren();
   presentLink();
+  presentBuildingPlan();
   const road = study?.accessRoad;
   ui['road-results'].hidden = roadLegend.hidden = !road;
   ui['volume-scope'].hidden = !study;

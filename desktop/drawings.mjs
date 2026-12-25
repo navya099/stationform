@@ -5,10 +5,11 @@ function draw(svg, tag, attributes, label) {
   for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
   if (label !== undefined) node.textContent = label;
   svg.append(node);
+  return node;
 }
 
 function polyline(svg, points, project, className, closed = false) {
-  draw(svg, closed ? 'polygon' : 'polyline', {
+  return draw(svg, closed ? 'polygon' : 'polyline', {
     points: points.map(project).map(([x, y]) => `${x},${y}`).join(' '),
     class: `line ${className}`,
   });
@@ -60,6 +61,36 @@ export function drawPlan(svg, study, alternative) {
   }
   const [cx, cy] = project(study.station);
   draw(svg, 'circle', { cx, cy, r: 4, class: 'mark' });
+}
+
+export function drawBuildingPlan(svg, building, layout) {
+  svg.replaceChildren();
+  const [leftStart, rightStart, , leftEnd] = building.footprint;
+  const alongX = (leftEnd.x - leftStart.x) / building.length;
+  const alongY = (leftEnd.y - leftStart.y) / building.length;
+  const acrossX = (rightStart.x - leftStart.x) / building.width;
+  const acrossY = (rightStart.y - leftStart.y) / building.width;
+  const scale = Math.min(620 / building.length, 170 / building.width);
+  const project = ({ x, y }) => {
+    const dx = x - leftStart.x;
+    const dy = y - leftStart.y;
+    return [
+      340 + (dx * alongX + dy * alongY - building.length / 2) * scale,
+      105 + (dx * acrossX + dy * acrossY - building.width / 2) * scale,
+    ];
+  };
+  polyline(svg, building.footprint, project, 'building-outline', true);
+  for (const [index, space] of (layout?.spaces ?? []).entries()) {
+    const number = String(index + 1);
+    const group = draw(svg, 'g', {});
+    draw(group, 'title', {}, space.name);
+    polyline(group, space.footprint, project, 'building-space', true);
+    const labelWidth = space.area / building.width * scale;
+    if (labelWidth >= number.length * 8 + 6 && building.width * scale >= 18) {
+      const [x, y] = project(space.center);
+      draw(group, 'text', { x, y, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, number);
+    }
+  }
 }
 
 export function drawSection(svg, study, alternative) {
