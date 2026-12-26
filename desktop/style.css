@@ -111,3 +111,9 @@ svg .building-space { stroke: var(--building); fill: #48344f; stroke-width: 1; }
 .building-plan-spaces { padding: 0 .85rem .65rem; }
 .building-plan-spaces table { margin-top: 0; }
 .building-plan-spaces :is(td, th):nth-child(2) { text-align: left; overflow-wrap: anywhere; }
+
+svg .vehicle-limit { stroke: var(--pedestrian); }
+svg .structure-limit { stroke: var(--road); stroke-dasharray: 4 3; }
+.vehicle-key { --key: var(--pedestrian); }
+.structure-key { --key: var(--road); }
+#clearance-results [data-warning] { color: #ffb7a7; }

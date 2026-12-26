@@ -1,3 +1,4 @@
+import { railClearances } from './rail-clearance.mjs';
 import { layOutStationSpaces } from './station-spaces.mjs';
 import { buildStationMass } from './station-mass.mjs';
 import { assertDemCrs } from './dem-terrain.mjs';
@@ -76,6 +77,7 @@ export function calculateSiteStudy(civil, xml, options, dem, surfaceFile) {
   const stationBuilding = buildStationMass(
     options.stationBuilding, reference, railLevel, station, range, section, ground.elevationAt(x, y),
   );
+  const clearances = railClearances(options.clearances, railLevel, stationBuilding);
   const spaceLayout = layOutStationSpaces(stationBuilding, options.spaceProgram);
   const accessRoad = buildAccessRoad(civil, options.accessRoad, plaza.boundary, ground);
   const pedestrianLink = buildPedestrianLink(civil, options.pedestrianLink, plaza.boundary, stationBuilding, reference, ground);
@@ -104,6 +106,7 @@ export function calculateSiteStudy(civil, xml, options, dem, surfaceFile) {
     track: { name: track.name, profile: profileInput.name },
     station: { value: station, x, y, railLevel },
     ...(stationBuilding && { stationBuilding }),
+    ...(clearances && { clearances }),
     ...(spaceLayout && { spaceLayout }),
     ...(accessRoad && { accessRoad }),
     ...(pedestrianLink && { pedestrianLink }),

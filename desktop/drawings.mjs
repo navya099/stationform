@@ -108,8 +108,9 @@ export function drawSection(svg, study, alternative) {
   let maxO = 0;
   let minZ = railLevel;
   let maxZ = railLevel;
+  const limits = study.clearances ?? [];
   const allPlanned = study.alternatives.flatMap(({ plannedSection }) => plannedSection);
-  for (const run of [...ground, ...allPlanned, platformEnds, building]) {
+  for (const run of [...ground, ...allPlanned, platformEnds, building, ...limits.map((limit) => limit.section)]) {
     for (const { o, z } of run) {
       minO = Math.min(minO, o);
       maxO = Math.max(maxO, o);
@@ -133,6 +134,7 @@ export function drawSection(svg, study, alternative) {
   for (const run of ground) polyline(svg, run, project, 'surface');
   for (const run of planned) polyline(svg, run, project, 'planned');
   if (building.length) polyline(svg, building, project, 'station-building', true);
+  for (const limit of limits) polyline(svg, limit.section, project, limit.kind + '-limit', true);
   polyline(svg, platformEnds, project, 'platform-line');
   const [cx, cy] = project({ o: 0, z: railLevel });
   draw(svg, 'circle', { cx, cy, r: 4, class: 'mark' });

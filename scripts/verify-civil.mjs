@@ -283,6 +283,20 @@ assert.match(planDxf, /ACCESS_ROAD/);
 assert.match(planDxf, /PEDESTRIAN_LINK/);
 assert.match(writeStudyDxf(civil.writeDxf, underpass.study, revision, 'plan', 1), /PEDESTRIAN_UNDERPASS/);
 assert.match(sectionDxf, /STATION_BUILDING/);
+assert.match(sectionDxf, /VEHICLE_LIMIT/);
+assert.match(sectionDxf, /STRUCTURE_LIMIT/);
+assert.deepEqual(study.clearances.map(({ status, gap }) => [status, gap]), [['이격', 3.5], ['이격', 1.5]]);
+const checkMass = (changes) => calculateSiteStudy(civil, xml, {
+  ...options, pedestrianLink: undefined, stationBuilding: { ...options.stationBuilding, ...changes },
+}).study.clearances;
+assert.deepEqual(checkMass({ floorAboveRail: 4.5 }).map(({ status }) => status), ['접촉', '간섭']);
+const below = checkMass({ type: 'under-track', roofBelowRail: 0.25 });
+assert.equal(below[1].gap, -0.25);
+assert.equal(below[1].status, '간섭');
+assert.equal(calculateSiteStudy(civil, xml, { ...options, clearances: undefined }).study.clearances, undefined);
+assert.throws(() => calculateSiteStudy(civil, xml, {
+  ...options, clearances: { ...options.clearances, structure: { width: 2, height: 6 } },
+}), /건축한계가 차량한계를 포함/);
 assert.equal(csv.codePointAt(0), 0xfeff);
 assert.equal(csv.trim().split('\r\n').length, 3);
 assert.equal(csv.match(/1234567890abcdef/g).length, 2);

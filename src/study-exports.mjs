@@ -13,6 +13,8 @@ const layers = {
   EXISTING_GROUND: 8,
   PROPOSED_GROUND: 3,
   RAIL_LEVEL: 1,
+  VEHICLE_LIMIT: 4,
+  STRUCTURE_LIMIT: 2,
   ANNOTATIONS: 7,
 };
 
@@ -101,6 +103,10 @@ function sectionEntities(study, alternative) {
     polyline('PLATFORM', [{ x: edgeOffset, y: level }, { x: outerOffset, y: level }]),
     ...(study.stationBuilding ? [polyline('STATION_BUILDING',
       study.stationBuilding.section.map(({ o, z }) => ({ x: o, y: z })), true)] : []),
+    ...(study.clearances ?? []).map(({ kind, section }) => polyline(
+      kind === 'vehicle' ? 'VEHICLE_LIMIT' : 'STRUCTURE_LIMIT',
+      section.map(({ o, z }) => ({ x: o, y: z })), true,
+    )),
     { type: 'point', layer: 'RAIL_LEVEL', x: 0, y: railLevel },
     label(0, railLevel, `레일면 ${railLevel.toFixed(2)} m`),
     label(edgeOffset, level, `승강장 ${level.toFixed(2)} m`),

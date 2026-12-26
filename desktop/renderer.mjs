@@ -4,7 +4,7 @@ const ui = Object.fromEntries([
   'open-project', 'save-project', 'project-name',
   'open-source', 'open-dem', 'remove-dem', 'dem-name', 'open-settings', 'sample', 'study-form', 'station', 'alternative',
   'plaza-level', 'source-name', 'settings-name', 'calculate', 'status', 'track-name',
-  'section-name', 'plan', 'section', 'volumes', 'rail-level', 'platform-level',
+  'clearance-results', 'section-name', 'plan', 'section', 'volumes', 'rail-level', 'platform-level',
   'report-intent', 'report-rationale',
   'building-enabled', 'building-fields', 'building-length', 'building-width', 'building-height',
   'building-type', 'building-clearance', 'building-offset-label', 'building-summary', 'building-levels', 'building-area',
@@ -160,6 +160,18 @@ function updateExportButtons() {
     && sameBuilding && sameRoad && sameLink && calculatedSpaces === JSON.stringify(readSpaces())
     && alternatives.every(({ plazaLevel }, index) => plazaLevel === study.alternatives[index].plazaLevel);
   ui['building-plan-sheet'].hidden = !current || !study.stationBuilding;
+  const results = ui['clearance-results'];
+  results.hidden = !current || !study.clearances;
+  results.replaceChildren();
+  if (!results.hidden) {
+    for (const { kind, label, gap, status } of study.clearances) {
+      const item = document.createElement('span');
+      item.className = kind + '-key';
+      item.textContent = status ? `${label} · 역사 매스 ${status} ${format.format(Math.abs(gap))} m` : label;
+      item.toggleAttribute('data-warning', status === '간섭' || status === '접촉');
+      results.append(item);
+    }
+  }
   const spaces = current ? study.spaceLayout : undefined;
   ui['space-summary'].textContent = spaces
     ? `배정 ${format.format(spaces.allocatedArea)} m² · 미배정 ${format.format(spaces.remainingArea)} m²`
