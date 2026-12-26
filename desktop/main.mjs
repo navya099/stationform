@@ -108,7 +108,7 @@ function openWindow(engine) {
       alternatives: options.alternatives.map(({ name, plazaLevel }) => ({ name, plazaLevel })),
     };
   };
-  const updatedOptions = (station, levels, building, road, link, spaceProgram) => {
+  const updatedOptions = (station, levels, building, road, link, spaceProgram, platform) => {
     if (!source || !settings) throw new Error('LandXML과 설계 조건을 먼저 여세요.');
     const { options } = settings;
     if (!Number.isFinite(station) || !Array.isArray(levels) || levels.length !== options.alternatives.length
@@ -130,6 +130,10 @@ function openWindow(engine) {
       const spaces = stationSpaceProgram(spaceProgram);
       if (spaces.length) updated.spaceProgram = spaces;
       else delete updated.spaceProgram;
+    }
+    if (platform) {
+      const { start, end, width, edgeOffset, heightAboveRail } = platform;
+      updated.platform = { ...options.platform, start, end, width, edgeOffset, heightAboveRail };
     }
     return updated;
   };
@@ -198,9 +202,8 @@ function openWindow(engine) {
     lastStudy = undefined;
     return result;
   });
-  handle('study:run', (station, levels, building, road, link, spaceProgram) => {
-    lastStudy = undefined;
-    const options = updatedOptions(station, levels, building, road, link, spaceProgram);
+  handle('study:run', (station, levels, building, road, link, spaceProgram, platform) => {
+    const options = updatedOptions(station, levels, building, road, link, spaceProgram, platform);
     const calculation = calculateSiteStudy(engine, source.content, options, dem, surfaceFile);
     const input = JSON.stringify(options);
     const hash = createHash('sha256').update(source.content).update('\0').update(input);
@@ -230,10 +233,10 @@ function openWindow(engine) {
       })),
     };
   });
-  handle('study:export', async (kind, station, levels, selected, report, building, road, link, spaceProgram) => {
+  handle('study:export', async (kind, station, levels, selected, report, building, road, link, spaceProgram, platform) => {
     const format = exportFormats.get(kind);
     if (!format) throw new Error('지원하지 않는 내보내기 형식입니다.');
-    const input = JSON.stringify(updatedOptions(station, levels, building, road, link, spaceProgram));
+    const input = JSON.stringify(updatedOptions(station, levels, building, road, link, spaceProgram, platform));
     if (!lastStudy || lastStudy.input !== input) throw new Error('계산을 적용한 뒤 내보내세요.');
     const { calculation, revision } = lastStudy;
     const result = calculation.study;
@@ -279,8 +282,8 @@ function openWindow(engine) {
     lastStudy = undefined;
     return result;
   });
-  handle('project:save', async (station, levels, selected, report, building, road, link, spaceProgram) => {
-    const options = updatedOptions(station, levels, building, road, link, spaceProgram);
+  handle('project:save', async (station, levels, selected, report, building, road, link, spaceProgram, platform) => {
+    const options = updatedOptions(station, levels, building, road, link, spaceProgram, platform);
     let path = projectPath;
     if (!path) {
       const base = basename(source.name).replace(/\.(?:landxml|xml)$/i, '');

@@ -33,6 +33,7 @@ const buildingFields = {
 const format = new Intl.NumberFormat('ko-KR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 let study;
 let calculatedSpaces;
+let platformOverride;
 let alternatives = [];
 let selected = 0;
 let projectName;
@@ -248,6 +249,7 @@ function present() {
   ui.section.replaceChildren();
   ui.volumes.replaceChildren();
   ui['road-grades'].replaceChildren();
+  showProperties();
   presentLink();
   presentBuildingPlan();
   const road = study?.accessRoad;
@@ -291,6 +293,8 @@ function present() {
 }
 
 function showSettings(result) {
+  platformOverride = undefined;
+  selector.value = '';
   files.settings = result.settings;
   ui['settings-name'].textContent = files.settings;
   ui.station.value = result.station ?? '';
@@ -325,19 +329,74 @@ function showDem(name) {
   ui['remove-dem'].hidden = !files.dem;
 }
 
+const selector = document.getElementById('scene-object');
+const properties = document.getElementById('object-properties');
+const propertyFields = document.getElementById('property-fields');
+const propertyStatus = document.getElementById('property-status');
+
+function showProperties() {
+  selector.options[1].disabled = !study?.stationBuilding;
+  if (!study || (selector.value === 'building' && !study.stationBuilding)) selector.value = '';
+  properties.hidden = !selector.value;
+  propertyFields.replaceChildren();
+  propertyStatus.textContent = '';
+  if (properties.hidden) return;
+  const building = selector.value === 'building';
+  const object = building ? study.stationBuilding : study.platform;
+  const offset = ui['building-type'].selectedOptions[0].dataset;
+  const labels = building
+    ? { length: '길이 (m)', width: '폭 (m)', height: '높이 (m)', [offset.key]: offset.label }
+    : { start: '시점 (m)', end: '종점 (m)', width: '폭 (m)', edgeOffset: '연단 오프셋 (m)', heightAboveRail: '레일면 대비 높이 (m)' };
+  const legend = document.createElement('legend');
+  legend.textContent = building
+    ? `${object.label} · 바닥 ${format.format(object.floorLevel)} m · 지붕 ${format.format(object.roofLevel)} m`
+    : `승강장 · 기준 측점 표고 ${format.format(object.section.level)} m`;
+  propertyFields.append(legend);
+  for (const [name, text] of Object.entries(labels)) {
+    const label = document.createElement('label');
+    label.textContent = text;
+    const input = document.createElement('input');
+    Object.assign(input, { type: 'number', name, step: 'any', required: true, value: object[name] });
+    label.append(input);
+    propertyFields.append(label);
+  }
+}
+
+selector.addEventListener('change', showProperties);
+properties.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const values = Object.fromEntries([...propertyFields.elements].map((field) => [field.name, field.valueAsNumber]));
+  const building = readBuilding();
+  const platform = selector.value === 'building' ? platformOverride : values;
+  if (selector.value === 'building') Object.assign(building, values);
+  void task(async () => {
+    try {
+      study = await window.stationForm.run(...studyInput(), building, readRoad(), readLink(), readSpaces(), platform);
+    } catch (error) {
+      propertyStatus.textContent = error.message.split('Error: ').at(-1);
+      throw error;
+    }
+    platformOverride = platform;
+    showBuilding(building);
+    dirty = settingsEdited = true;
+    present();
+    message('객체 속성을 반영했습니다.');
+  });
+});
+
 async function run() {
   study = undefined;
   present();
   message('계산 중');
   const spaces = readSpaces();
-  study = await window.stationForm.run(...studyInput(), readBuilding(), readRoad(), readLink(), spaces);
+  study = await window.stationForm.run(...studyInput(), readBuilding(), readRoad(), readLink(), spaces, platformOverride);
   calculatedSpaces = JSON.stringify(spaces);
   present();
   message('계산 완료');
 }
 
 async function task(action) {
-  const controls = [ui['open-project'], ui['save-project'], ui['open-source'], ui['open-dem'], ui['remove-dem'],
+  const controls = [selector, propertyFields, properties.querySelector('button'), ui['open-project'], ui['save-project'], ui['open-source'], ui['open-dem'], ui['remove-dem'],
     ui['open-settings'], ui.sample, ui.station,
     ui.alternative, ui['plaza-level'], ui.calculate, ui['report-intent'], ui['report-rationale'],
     ui['building-enabled'], ui['building-fields'], ui['road-enabled'], ui['road-fields'],
@@ -479,7 +538,7 @@ ui['open-project'].addEventListener('click', () => task(async () => {
   await run();
 }));
 ui['save-project'].addEventListener('click', () => task(async () => {
-  const name = await window.stationForm.saveProject(...studyInput(), selected, readReportNotes(), readBuilding(), readRoad(), readLink(), readSpaces());
+  const name = await window.stationForm.saveProject(...studyInput(), selected, readReportNotes(), readBuilding(), readRoad(), readLink(), readSpaces(), platformOverride);
   if (!name) return;
   projectName = name;
   dirty = settingsEdited = false;
@@ -497,7 +556,7 @@ for (const field of [ui['report-intent'], ui['report-rationale']]) {
 for (const button of exportButtons) {
   button.addEventListener('click', () => task(async () => {
     const name = await window.stationForm.exportStudy(
-      button.dataset.export, ...studyInput(), selected, readReportNotes(), readBuilding(), readRoad(), readLink(), readSpaces(),
+      button.dataset.export, ...studyInput(), selected, readReportNotes(), readBuilding(), readRoad(), readLink(), readSpaces(), platformOverride,
     );
     if (name) message(`${name} 파일을 저장했습니다.`);
   }));

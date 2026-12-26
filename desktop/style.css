@@ -124,3 +124,12 @@ svg .structure-limit { stroke: var(--road); stroke-dasharray: 4 3; }
 #scene-view:active { cursor: grabbing; }
 #scene-status { margin: .6rem .85rem; }
 #scene-status:empty, #scene-status:not(:empty) + canvas { display: none; }
+
+#scene-object { width: auto; }
+#object-properties[hidden] { display: none; }
+#object-properties { padding: .6rem .85rem; border-bottom: 1px solid var(--line); }
+#property-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: .5rem; padding: 0; margin: 0; border: 0; min-width: 0; }
+#property-fields legend { color: var(--focus); }
+#property-fields label { font-size: .88rem; align-self: end; }
+#property-fields input { display: block; width: 100%; margin: .25rem 0 0; }
+#property-status { color: #ffb7a7; }

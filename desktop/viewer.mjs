@@ -62,9 +62,38 @@ export function createViewer() {
   }).observe(canvas);
   document.getElementById('scene-reset').onclick = reset;
   terrainToggle.onchange = limitsToggle.onchange = render;
-  canvas.onpointerdown = (event) => canvas.setPointerCapture(event.pointerId);
+  const selector = document.getElementById('scene-object');
+  const ray = new T.Raycaster();
+  const selectable = () => model.children.filter((item) =>
+    item.name === 'building' || item.name === 'station-platform');
+  function highlight() {
+    for (const item of selectable()) {
+      item.material.emissive.setHex(item.name === selector.value ? 0x36674a : 0);
+    }
+    render();
+  }
+  selector.addEventListener('change', highlight);
+  let press;
+  canvas.onpointerdown = (event) => {
+    if (event.button !== 0) return;
+    press = { x: event.clientX, y: event.clientY };
+    canvas.setPointerCapture(event.pointerId);
+  };
+  canvas.onpointerup = (event) => {
+    if (!press || !canvas.hasPointerCapture(event.pointerId) || selector.disabled) return;
+    press = null;
+    const rect = canvas.getBoundingClientRect();
+    ray.setFromCamera({
+      x: 2 * (event.clientX - rect.left) / rect.width - 1,
+      y: 1 - 2 * (event.clientY - rect.top) / rect.height,
+    }, camera);
+    selector.value = ray.intersectObjects(selectable(), false)[0]?.object.name ?? '';
+    selector.dispatchEvent(new Event('change'));
+  };
   canvas.onpointermove = (event) => {
     if (!canvas.hasPointerCapture(event.pointerId)) return;
+    if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) < 4) return;
+    press = null;
     yaw -= event.movementX * 0.008;
     pitch = T.MathUtils.clamp(pitch + event.movementY * 0.008, -1.55, 1.55);
     render();
@@ -134,7 +163,7 @@ export function createViewer() {
     bounds.getCenter(model.position).negate();
     radius = Math.max(1, bounds.getSize(new T.Vector3()).length() * 0.55);
     if (study !== previousStudy) reset();
-    else render();
+    highlight();
     previousStudy = study;
   }
   return { show };
