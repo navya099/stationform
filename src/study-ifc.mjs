@@ -14,11 +14,9 @@ function platformMesh(deck, side) {
   return { kind: 'mesh', positions, indices };
 }
 
-export function writeStudyIfc({ writeCivilIfc, guid, formatString, formatReal }, calculation, selected, { name, revision }) {
-  const { study, proposedSurfaces, platformDeck, sourceCrs } = calculation;
-  const alternative = Number.isInteger(selected) ? study.alternatives[selected] : undefined;
-  if (!alternative) throw new Error('내보낼 대안을 선택하세요.');
-  const building = study.stationBuilding;
+export function sceneElements(calculation, selected) {
+  const { study, platformDeck } = calculation;
+  const alternative = study.alternatives[selected];
   const road = study.accessRoad;
   const link = study.pedestrianLink;
   const linkLevels = alternative.pedestrianLink;
@@ -47,6 +45,23 @@ export function writeStudyIfc({ writeCivilIfc, guid, formatString, formatReal },
       indices: accessSurface.indices,
     },
   }] : [];
+  return [{
+      tag: 'station-platform',
+      cls: 'IfcSlab',
+      name: '승강장 개념 표면',
+      objectType: 'Concept platform deck',
+      body: platformMesh(platformDeck, study.platform.edgeOffset),
+    }, ...roadElement, ...linkElement, ...(calculation.clearanceMeshes ?? [])];
+}
+
+export function writeStudyIfc({ writeCivilIfc, guid, formatString, formatReal }, calculation, selected, { name, revision }) {
+  const { study, proposedSurfaces, sourceCrs } = calculation;
+  const alternative = Number.isInteger(selected) ? study.alternatives[selected] : undefined;
+  if (!alternative) throw new Error('내보낼 대안을 선택하세요.');
+  const building = study.stationBuilding;
+  const road = study.accessRoad;
+  const link = study.pedestrianLink;
+  const linkLevels = alternative.pedestrianLink;
   const model = {
     name,
     units: 'm',
@@ -55,13 +70,7 @@ export function writeStudyIfc({ writeCivilIfc, guid, formatString, formatReal },
     surfaces: [{ key: 'fg', name: '계획 지표면', ...proposedSurfaces[selected].toFaces() }],
     pads: [],
     parcels: [],
-    landscape: [{
-      tag: 'station-platform',
-      cls: 'IfcSlab',
-      name: '승강장 개념 표면',
-      objectType: 'Concept platform deck',
-      body: platformMesh(platformDeck, study.platform.edgeOffset),
-    }, ...roadElement, ...linkElement, ...(calculation.clearanceMeshes ?? [])],
+    landscape: sceneElements(calculation, selected),
     masses: building ? [{
       id: 'station-building',
       name: building.label,

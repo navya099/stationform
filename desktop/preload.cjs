@@ -1,6 +1,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('stationForm', {
+  scene: (selected) => ipcRenderer.invoke('study:scene', selected),
   openSample: () => ipcRenderer.invoke('study:sample'),
   openSource: () => ipcRenderer.invoke('study:source'),
   openDem: () => ipcRenderer.invoke('study:dem'),

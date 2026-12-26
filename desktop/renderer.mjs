@@ -1,3 +1,4 @@
+import { updateScene } from './scene.mjs';
 import { drawBuildingPlan, drawPlan, drawSection } from './drawings.mjs';
 
 const ui = Object.fromEntries([
@@ -160,6 +161,7 @@ function updateExportButtons() {
     && sameBuilding && sameRoad && sameLink && calculatedSpaces === JSON.stringify(readSpaces())
     && alternatives.every(({ plazaLevel }, index) => plazaLevel === study.alternatives[index].plazaLevel);
   ui['building-plan-sheet'].hidden = !current || !study.stationBuilding;
+  updateScene(current ? study : null, selected);
   const results = ui['clearance-results'];
   results.hidden = !current || !study.clearances;
   results.replaceChildren();
@@ -398,6 +400,7 @@ ui['open-settings'].addEventListener('click', () => task(async () => {
 }));
 ui.alternative.addEventListener('change', () => {
   selected = Number(ui.alternative.value);
+  updateExportButtons();
   ui['plaza-level'].value = Number.isFinite(alternatives[selected].plazaLevel) ? alternatives[selected].plazaLevel : '';
   present();
   dirty = true;

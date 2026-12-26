@@ -13,7 +13,7 @@ import { calculateSiteStudy, readLandXmlSurface } from '../src/site-study.mjs';
 import { stationBuildingInput } from '../src/station-mass.mjs';
 import { stationSpaceProgram } from '../src/station-spaces.mjs';
 import { writeEarthworkCsv, writeSpaceCsv, writeStudyDxf } from '../src/study-exports.mjs';
-import { writeStudyIfc } from '../src/study-ifc.mjs';
+import { sceneElements, writeStudyIfc } from '../src/study-ifc.mjs';
 import { createStudyPdf } from './report-pdf.mjs';
 
 const checkout = process.env.STATIONFORM_CIVILCRAFT || process.argv[2];
@@ -210,6 +210,25 @@ function openWindow(engine) {
     const revision = hash.digest('hex').slice(0, 16);
     lastStudy = { calculation, input, revision };
     return calculation.study;
+  });
+  handle('study:scene', (selected) => {
+    const calculation = lastStudy?.calculation;
+    if (!Number.isInteger(selected) || !calculation?.study.alternatives[selected]) {
+      throw new Error('계산을 적용한 뒤 대안을 선택하세요.');
+    }
+    const { study, platformDeck, proposedSurfaces } = calculation;
+    const { pts, faces } = proposedSurfaces[selected].toFaces();
+    const positions = new Float64Array(pts.length * 3);
+    const indices = new Uint32Array(faces.length * 3);
+    pts.forEach(({ x, y, z }, i) => positions.set([x, y, z], i * 3));
+    faces.forEach((face, i) => indices.set(face, i * 3));
+    return {
+      terrain: { positions, indices },
+      elements: sceneElements(calculation, selected),
+      track: platformDeck.map(({ point, near }) => ({
+        x: point.x, y: point.y, z: near.z - study.platform.heightAboveRail,
+      })),
+    };
   });
   handle('study:export', async (kind, station, levels, selected, report, building, road, link, spaceProgram) => {
     const format = exportFormats.get(kind);

@@ -62,6 +62,10 @@ async function buildApp(checkout, stage, licenses) {
     copyFile(join(repo, 'LICENSE'), join(licenses, 'StationForm-LICENSE.txt')),
     copyFile(join(checkout, 'LICENSE'), join(licenses, 'CivilCraft-LICENSE.txt')),
     copyFile(join(checkout, 'NOTICE'), join(licenses, 'CivilCraft-NOTICE.txt')),
+    copyFile(join(repo, 'node_modules/three/LICENSE'), join(licenses, 'Three-LICENSE.txt')),
+    ...['three.module.js', 'three.core.js'].map((file) => cp(
+      join(repo, 'node_modules/three/build', file), join(stage, 'node_modules/three/build', file),
+    )),
     recordBundleLicenses(bundled.metafile, licenses),
   ]);
 }

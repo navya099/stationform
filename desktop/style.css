@@ -117,3 +117,10 @@ svg .structure-limit { stroke: var(--road); stroke-dasharray: 4 3; }
 .vehicle-key { --key: var(--pedestrian); }
 .structure-key { --key: var(--road); }
 #clearance-results [data-warning] { color: #ffb7a7; }
+
+#scene summary { padding: .65rem .85rem; cursor: pointer; font-weight: 650; }
+#scene input { width: auto; margin-right: .4rem; }
+#scene-view { width: 100%; height: clamp(300px, 47vh, 640px); touch-action: none; cursor: grab; display: block; }
+#scene-view:active { cursor: grabbing; }
+#scene-status { margin: .6rem .85rem; }
+#scene-status:empty, #scene-status:not(:empty) + canvas { display: none; }

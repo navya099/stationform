@@ -88,6 +88,17 @@
       <p id="status" role="status">샘플을 열거나 LandXML과 설계 조건을 선택하세요.</p>
     </aside>
     <div class="drawings">
+      <details class="sheet" id="scene" hidden>
+        <summary>3D 모델</summary>
+        <div class="sheet-heading">
+          <label><input type="checkbox" checked id="terrain-visible">계획 지형</label>
+          <label><input type="checkbox" checked id="limits-visible">철도 한계</label>
+          <span>드래그 회전 · 휠 확대/축소</span>
+          <button type="button" id="scene-reset">시점 초기화</button>
+        </div>
+        <p id="scene-status" role="status"></p>
+        <canvas id="scene-view" aria-label="선로와 역사 부지 3차원 모델"></canvas>
+      </details>
       <section class="sheet">
         <div class="sheet-heading"><h2>배치 평면</h2><span id="track-name"></span><button type="button" data-export="plan" aria-label="배치 평면 DXF 저장" disabled>DXF 저장</button></div>
         <svg id="plan" viewBox="0 0 680 270" role="img" aria-label="선로, 승강장, 광장 및 횡단 절단선"></svg>
