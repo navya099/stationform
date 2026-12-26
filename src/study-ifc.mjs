@@ -70,7 +70,7 @@ export function writeStudyIfc({ writeCivilIfc, guid, formatString, formatReal },
     surfaces: [{ key: 'fg', name: '계획 지표면', ...proposedSurfaces[selected].toFaces() }],
     pads: [],
     parcels: [],
-    landscape: sceneElements(calculation, selected),
+    landscape: [...sceneElements(calculation, selected), ...(study.members ?? [])],
     masses: building ? [{
       id: 'station-building',
       name: building.label,

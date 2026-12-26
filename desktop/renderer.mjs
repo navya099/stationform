@@ -7,7 +7,7 @@ const ui = Object.fromEntries([
   'plaza-level', 'source-name', 'settings-name', 'calculate', 'status', 'track-name',
   'clearance-results', 'section-name', 'plan', 'section', 'volumes', 'rail-level', 'platform-level',
   'report-intent', 'report-rationale',
-  'building-enabled', 'building-fields', 'building-length', 'building-width', 'building-height',
+  'frame', 'building-enabled', 'building-fields', 'building-length', 'building-width', 'building-height',
   'building-type', 'building-clearance', 'building-offset-label', 'building-summary', 'building-levels', 'building-area',
   'building-plan-sheet', 'building-plan', 'building-plan-dimensions', 'building-plan-spaces', 'building-plan-rows',
   'space-rows', 'add-space', 'space-summary',
@@ -82,13 +82,14 @@ function readBuilding() {
   if (!ui['building-enabled'].checked) return null;
   const option = ui['building-type'].selectedOptions[0];
   return {
-    type: option.value,
+    type: option.value, frame: ui.frame.checked,
     ...Object.fromEntries(Object.entries(buildingFields).map(([key, field]) => [key, field.valueAsNumber])),
     [option.dataset.key]: ui['building-clearance'].valueAsNumber,
   };
 }
 
 function showBuilding(building) {
+  ui.frame.checked = Boolean(building?.frame);
   ui['building-enabled'].checked = Boolean(building);
   ui['building-fields'].hidden = !building;
   for (const [key, field] of Object.entries(buildingFields)) field.value = building?.[key] ?? field.defaultValue;
@@ -335,12 +336,28 @@ const propertyFields = document.getElementById('property-fields');
 const propertyStatus = document.getElementById('property-status');
 
 function showProperties() {
+  const previous = selector.value;
+  selector.querySelector('optgroup')?.remove();
+  if (study?.members) {
+    const group = document.createElement('optgroup');
+    group.label = '자동 생성 부재';
+    for (const member of study.members) group.append(new Option(member.name, member.tag));
+    selector.append(group);
+    selector.value = previous;
+  }
   selector.options[1].disabled = !study?.stationBuilding;
   if (!study || (selector.value === 'building' && !study.stationBuilding)) selector.value = '';
   properties.hidden = !selector.value;
   propertyFields.replaceChildren();
   propertyStatus.textContent = '';
   if (properties.hidden) return;
+  const member = study.members?.find(({ tag }) => tag === selector.value);
+  properties.querySelector('button').hidden = Boolean(member);
+  if (member) {
+    const { z0, z1 } = member.body;
+    propertyFields.textContent = `${member.name} · 종방향 ${format.format(member.length)} m · 횡방향 ${format.format(member.width)} m · 높이 ${format.format(z1 - z0)} m · 하단/상단 표고 ${format.format(z0)} / ${format.format(z1)} m`;
+    return;
+  }
   const building = selector.value === 'building';
   const object = building ? study.stationBuilding : study.platform;
   const offset = ui['building-type'].selectedOptions[0].dataset;
@@ -365,6 +382,7 @@ function showProperties() {
 selector.addEventListener('change', showProperties);
 properties.addEventListener('submit', (event) => {
   event.preventDefault();
+  if (!propertyFields.elements.length) return;
   const values = Object.fromEntries([...propertyFields.elements].map((field) => [field.name, field.valueAsNumber]));
   const building = readBuilding();
   const platform = selector.value === 'building' ? platformOverride : values;
@@ -476,6 +494,7 @@ ui['plaza-level'].addEventListener('input', () => {
   alternatives[selected].plazaLevel = ui['plaza-level'].valueAsNumber;
   studyChanged();
 });
+ui.frame.addEventListener('change', studyChanged);
 ui.station.addEventListener('input', studyChanged);
 ui['space-rows'].addEventListener('input', studyChanged);
 ui['add-space'].addEventListener('click', () => {

@@ -65,9 +65,16 @@ export function createViewer() {
   const selector = document.getElementById('scene-object');
   const ray = new T.Raycaster();
   const selectable = () => model.children.filter((item) =>
-    item.name === 'building' || item.name === 'station-platform');
+    item.userData.member || item.name === 'building' || item.name === 'station-platform');
   function highlight() {
-    for (const item of selectable()) {
+    const members = selectable();
+    const hasFrame = members.some((part) => part.userData.member);
+    const selectedMember = members.some((item) => item.userData.member && item.name === selector.value);
+    for (const item of members) {
+      if (item.name === 'building' && hasFrame) {
+        item.material.opacity = selector.value === 'building' ? 0.4 : 0.04;
+      }
+      if (item.name === 'roof') item.material.opacity = selectedMember && selector.value !== 'roof' ? 0.07 : 0.26;
       item.material.emissive.setHex(item.name === selector.value ? 0x36674a : 0);
     }
     render();
@@ -87,7 +94,9 @@ export function createViewer() {
       x: 2 * (event.clientX - rect.left) / rect.width - 1,
       y: 1 - 2 * (event.clientY - rect.top) / rect.height,
     }, camera);
-    selector.value = ray.intersectObjects(selectable(), false)[0]?.object.name ?? '';
+    const hits = ray.intersectObjects(selectable(), false);
+    const interior = hits.find(({ object }) => object.userData.member && object.name !== 'roof');
+    selector.value = (interior ?? hits.find(({ object }) => object.userData.member) ?? hits[0])?.object.name ?? '';
     selector.dispatchEvent(new Event('change'));
   };
   canvas.onpointermove = (event) => {
@@ -114,7 +123,7 @@ export function createViewer() {
     const { x, y, railLevel } = study.station;
     const local = (p) => new T.Vector3(p.x - x, p.y - y, p.z - railLevel);
     const bounds = new T.Box3();
-    function add(geometry, color, name, opacity = 1) {
+    function add(geometry, color, name, opacity = 1, member = false) {
       geometry.computeVertexNormals();
       const material = new T.MeshLambertMaterial({
         color, side: T.DoubleSide, flatShading: true, transparent: opacity < 1,
@@ -124,6 +133,7 @@ export function createViewer() {
       const mesh = new T.Mesh(geometry, material);
       mesh.name = name;
       model.add(mesh);
+      mesh.userData.member = member;
       if (name !== 'terrain') bounds.expandByObject(mesh);
       if (opacity < 1) {
         mesh.add(new T.LineSegments(new T.EdgesGeometry(geometry, 15), new T.LineBasicMaterial({ color })));
@@ -155,6 +165,12 @@ export function createViewer() {
       const mass = new T.ExtrudeGeometry(shape(building.footprint), { depth: building.height, bevelEnabled: false });
       mass.translate(0, 0, building.floorLevel - railLevel);
       add(mass, 0xe4b0ef, 'building', 0.75);
+    }
+    const memberColors = { IfcColumn: 0xc7dcf3, IfcBeam: 0xffcd92, IfcSlab: 0x879eaf, IfcRoof: 0x9ed6dd };
+    for (const { tag, cls, body } of study.members ?? []) {
+      const geometry = new T.ExtrudeGeometry(shape(body.pts), { depth: body.z1 - body.z0, bevelEnabled: false });
+      geometry.translate(0, 0, body.z0 - railLevel);
+      add(geometry, memberColors[cls], tag, tag === 'roof' ? 0.26 : 1, true);
     }
     const line = new T.Line(new T.BufferGeometry().setFromPoints(track.map(local)),
       new T.LineBasicMaterial({ color: 0xffffff }));

@@ -239,6 +239,12 @@ assert.match(ifc, /IFCBUILDINGELEMENTPROXY\(/);
 const { IfcFile } = await import(pathToFileURL(resolve(checkout, 'app/ifc/model.js')).href);
 const readIfc = (text) => IfcFile.open(new TextEncoder().encode(text));
 const exportedIfc = readIfc(ifc);
+assert.equal(study.members.length, 42);
+assert.equal(new Set(study.members.map(({ tag }) => tag)).size, 42);
+assert.equal(exportedIfc.ofType('IFCCOLUMN').length, 16);
+assert.equal(exportedIfc.ofType('IFCBEAM').length, 24);
+assert.equal(exportedIfc.ofType('IFCROOF').length, 1);
+assert.ok(exportedIfc.ofType('IFCSLAB').some((id) => exportedIfc.attr(id, 'Name') === '바닥 슬래브'));
 const envelopes = exportedIfc.ofType('IFCVIRTUALELEMENT');
 assert.equal(envelopes.length, 2);
 for (const id of envelopes) {

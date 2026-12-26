@@ -1,3 +1,4 @@
+import { buildStationFrame } from './station-frame.mjs';
 import { railClearances, sweepLimits } from './rail-clearance.mjs';
 import { layOutStationSpaces } from './station-spaces.mjs';
 import { buildStationMass } from './station-mass.mjs';
@@ -107,6 +108,7 @@ export function calculateSiteStudy(civil, xml, options, dem, surfaceFile) {
     track: { name: track.name, profile: profileInput.name },
     station: { value: station, x, y, railLevel },
     ...(stationBuilding && { stationBuilding }),
+    ...(stationBuilding?.frame && { members: buildStationFrame(stationBuilding) }),
     ...(clearances && { clearances }),
     ...(spaceLayout && { spaceLayout }),
     ...(accessRoad && { accessRoad }),
