@@ -164,12 +164,19 @@ function updateExportButtons() {
   results.hidden = !current || !study.clearances;
   results.replaceChildren();
   if (!results.hidden) {
-    for (const { kind, label, gap, status } of study.clearances) {
+    for (const { kind, label, gap, status, worst } of study.clearances) {
       const item = document.createElement('span');
       item.className = kind + '-key';
       item.textContent = status ? `${label} · 역사 매스 ${status} ${format.format(Math.abs(gap))} m` : label;
       item.toggleAttribute('data-warning', status === '간섭' || status === '접촉');
       results.append(item);
+      if (worst) {
+        const summary = document.createElement('span');
+        summary.className = kind + '-key';
+        summary.textContent = `${label} 구간 최소 여유 · 측점 ${format.format(worst.station)} m · ${worst.status} ${format.format(Math.abs(worst.gap))} m`;
+        summary.toggleAttribute('data-warning', worst.status !== '이격');
+        results.append(summary);
+      }
     }
   }
   const spaces = current ? study.spaceLayout : undefined;

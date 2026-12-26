@@ -239,6 +239,18 @@ assert.match(ifc, /IFCBUILDINGELEMENTPROXY\(/);
 const { IfcFile } = await import(pathToFileURL(resolve(checkout, 'app/ifc/model.js')).href);
 const readIfc = (text) => IfcFile.open(new TextEncoder().encode(text));
 const exportedIfc = readIfc(ifc);
+const envelopes = exportedIfc.ofType('IFCVIRTUALELEMENT');
+assert.equal(envelopes.length, 2);
+for (const id of envelopes) {
+  const representation = exportedIfc.attr(id, 'Representation').ref;
+  const [shape] = exportedIfc.attr(representation, 'Representations');
+  const [mesh] = exportedIfc.attr(shape.ref, 'Items');
+  assert.equal(exportedIfc.attr(mesh.ref, 'CoordIndex').length, 196);
+  const points = exportedIfc.attr(mesh.ref, 'Coordinates').ref;
+  assert.equal(exportedIfc.attr(points, 'CoordList').length, 100);
+}
+assert.equal(study.clearances[1].worst.station, 1062);
+assert.ok(Math.abs(study.clearances[1].worst.gap - 1.26) < 1e-8);
 const spaceIds = exportedIfc.ofType('IFCSPACE');
 const [storey] = exportedIfc.ofType('IFCBUILDINGSTOREY');
 const storeyPlacement = exportedIfc.attr(storey, 'ObjectPlacement');
@@ -290,6 +302,9 @@ const checkMass = (changes) => calculateSiteStudy(civil, xml, {
   ...options, pedestrianLink: undefined, stationBuilding: { ...options.stationBuilding, ...changes },
 }).study.clearances;
 assert.deepEqual(checkMass({ floorAboveRail: 4.5 }).map(({ status }) => status), ['접촉', '간섭']);
+const marginal = checkMass({ floorAboveRail: 6.6 })[1];
+assert.equal(marginal.status, '이격');
+assert.equal(marginal.worst.status, '간섭');
 const below = checkMass({ type: 'under-track', roofBelowRail: 0.25 });
 assert.equal(below[1].gap, -0.25);
 assert.equal(below[1].status, '간섭');

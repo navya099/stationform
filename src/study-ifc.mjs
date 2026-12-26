@@ -61,7 +61,7 @@ export function writeStudyIfc({ writeCivilIfc, guid, formatString, formatReal },
       name: '승강장 개념 표면',
       objectType: 'Concept platform deck',
       body: platformMesh(platformDeck, study.platform.edgeOffset),
-    }, ...roadElement, ...linkElement],
+    }, ...roadElement, ...linkElement, ...(calculation.clearanceMeshes ?? [])],
     masses: building ? [{
       id: 'station-building',
       name: building.label,
