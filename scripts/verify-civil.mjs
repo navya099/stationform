@@ -7,7 +7,7 @@ import { writeArrayBuffer } from 'geotiff';
 import { loadCivilCraft } from '../src/civilcraft.mjs';
 import { importDemTerrain } from '../src/dem-terrain.mjs';
 import { calculateSiteStudy, studySite } from '../src/site-study.mjs';
-import { writeEarthworkCsv, writeStudyDxf } from '../src/study-exports.mjs';
+import { writeEarthworkCsv, writeSpaceCsv, writeStudyDxf } from '../src/study-exports.mjs';
 import { writeStudyIfc } from '../src/study-ifc.mjs';
 
 const checkout = process.argv[2];
@@ -224,6 +224,15 @@ for (const view of ['building-plan', 'building-elevations']) {
 }
 const sectionDxf = writeStudyDxf(civil.writeDxf, study, revision, 'section', 1);
 const csv = writeEarthworkCsv(study, revision);
+const spaceRows = writeSpaceCsv(study, revision).trimEnd().split('\r\n');
+assert.equal(spaceRows.length, 7);
+assert.ok(spaceRows[1].includes(revision));
+assert.ok(spaceRows[1].endsWith(',1,"대합실",160,""'));
+assert.ok(spaceRows[4].endsWith('"배정 합계","",260'));
+assert.ok(spaceRows[5].endsWith('"미배정","",220'));
+assert.ok(spaceRows[6].endsWith('"바닥 면적","",480'));
+assert.ok(writeSpaceCsv({ ...study, spaceLayout: undefined }, revision).includes('"미배정","",480'));
+assert.throws(() => writeSpaceCsv({ ...study, stationBuilding: undefined }, revision), /역사 본체/);
 const ifc = writeStudyIfc(civil, calculation, 1, { name: 'StationForm', revision });
 assert.match(ifc, /FILE_SCHEMA\(\('IFC4X3_ADD2'\)\)/);
 assert.match(ifc, /IFCBUILDINGELEMENTPROXY\(/);

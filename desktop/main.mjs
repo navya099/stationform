@@ -12,7 +12,7 @@ import { readProjectFile, reportNotes, writeProjectFile } from '../src/project-f
 import { calculateSiteStudy, readLandXmlSurface } from '../src/site-study.mjs';
 import { stationBuildingInput } from '../src/station-mass.mjs';
 import { stationSpaceProgram } from '../src/station-spaces.mjs';
-import { writeEarthworkCsv, writeStudyDxf } from '../src/study-exports.mjs';
+import { writeEarthworkCsv, writeSpaceCsv, writeStudyDxf } from '../src/study-exports.mjs';
 import { writeStudyIfc } from '../src/study-ifc.mjs';
 import { createStudyPdf } from './report-pdf.mjs';
 
@@ -25,7 +25,8 @@ const exportFormats = new Map([
   ['building-plan', { label: '역사 개념 평면', extension: 'dxf', requiresBuilding: true }],
   ['building-elevations', { label: '역사 개념 입면', extension: 'dxf', requiresBuilding: true }],
   ['section', { label: '횡단면', extension: 'dxf' }],
-  ['earthwork', { label: '토공량 비교표', extension: 'csv' }],
+  ['earthwork', { label: '토공량 비교표', extension: 'csv', shared: true }],
+  ['spaces', { label: '역사 공간 면적표', extension: 'csv', shared: true, requiresBuilding: true }],
   ['model', { label: '개념 모델', extension: 'ifc' }],
   ['report', { label: '건축설계설명서', extension: 'pdf' }],
 ]);
@@ -217,11 +218,11 @@ function openWindow(engine) {
     if (!lastStudy || lastStudy.input !== input) throw new Error('계산을 적용한 뒤 내보내세요.');
     const { calculation, revision } = lastStudy;
     const result = calculation.study;
-    if (kind !== 'earthwork' && (!Number.isInteger(selected) || !result.alternatives[selected])) {
+    if (!format.shared && (!Number.isInteger(selected) || !result.alternatives[selected])) {
       throw new Error('내보낼 대안을 선택하세요.');
     }
     if (format.requiresBuilding && !result.stationBuilding) throw new Error('역사 본체를 먼저 배치하세요.');
-    const altNumber = kind === 'earthwork' ? '' : `-alt-${selected + 1}`;
+    const altNumber = format.shared ? '' : `-alt-${selected + 1}`;
     const ext = format.extension;
     const notes = kind === 'report' ? reportNotes(report) : undefined;
     const stem = projectPath ? basename(projectPath, '.stationform') : basename(source.name).replace(/\.(?:landxml|xml)$/i, '');
@@ -232,6 +233,8 @@ function openWindow(engine) {
       data = await createStudyPdf({ study: result, revision, selected, notes, project: stem, source: source.name });
     } else if (kind === 'earthwork') {
       data = writeEarthworkCsv(result, revision);
+    } else if (kind === 'spaces') {
+      data = writeSpaceCsv(result, revision);
     } else if (kind === 'model') {
       data = writeStudyIfc(engine, calculation, selected, { name: basename(path, `.${ext}`), revision });
     } else {

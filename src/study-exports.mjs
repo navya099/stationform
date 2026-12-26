@@ -39,6 +39,25 @@ export function writeEarthworkCsv(study, revision) {
     pedestrianLink?.endLevel ?? '', pedestrianLink?.gradePercent ?? '', pedestrianLink?.plazaLevelDifference ?? '',
     pedestrianLink?.stationLevelDifference ?? '',
   ]);
+  return csvTable(headers, rows);
+}
+
+export function writeSpaceCsv(study, revision) {
+  const building = study.stationBuilding;
+  if (!building) throw new Error('역사 본체를 먼저 배치하세요.');
+  const layout = study.spaceLayout;
+  const headers = ['계산 ID', '선로', '측점 (m)', '역사 형식', '바닥 표고 (m)', '구획', '공간', '면적 (m²)', '집계 면적 (m²)'];
+  const common = [revision, study.track.name, study.station.value, building.label, building.floorLevel];
+  const rows = (layout?.spaces ?? []).map(({ name, area }, index) => [...common, index + 1, name, area, '']);
+  rows.push(
+    [...common, '', '배정 합계', '', layout?.allocatedArea ?? 0],
+    [...common, '', '미배정', '', layout?.remainingArea ?? building.footprintArea],
+    [...common, '', '바닥 면적', '', building.footprintArea],
+  );
+  return csvTable(headers, rows);
+}
+
+function csvTable(headers, rows) {
   return '\uFEFF' + [headers, ...rows].map((row) => row.map(cell).join(',')).join('\r\n') + '\r\n';
 }
 
