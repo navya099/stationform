@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { writeArrayBuffer } from 'geotiff';
 import { loadCivilCraft } from '../src/civilcraft.mjs';
 import { importDemTerrain } from '../src/dem-terrain.mjs';
@@ -224,9 +224,38 @@ for (const view of ['building-plan', 'building-elevations']) {
 }
 const sectionDxf = writeStudyDxf(civil.writeDxf, study, revision, 'section', 1);
 const csv = writeEarthworkCsv(study, revision);
-const ifc = writeStudyIfc(civil.writeCivilIfc, calculation, 1, { name: 'StationForm', revision });
+const ifc = writeStudyIfc(civil, calculation, 1, { name: 'StationForm', revision });
 assert.match(ifc, /FILE_SCHEMA\(\('IFC4X3_ADD2'\)\)/);
 assert.match(ifc, /IFCBUILDINGELEMENTPROXY\(/);
+const { IfcFile } = await import(pathToFileURL(resolve(checkout, 'app/ifc/model.js')).href);
+const readIfc = (text) => IfcFile.open(new TextEncoder().encode(text));
+const exportedIfc = readIfc(ifc);
+const spaceIds = exportedIfc.ofType('IFCSPACE');
+const [storey] = exportedIfc.ofType('IFCBUILDINGSTOREY');
+const storeyPlacement = exportedIfc.attr(storey, 'ObjectPlacement');
+assert.deepEqual(spaceIds.map((id) => exportedIfc.attr(id, 'Name')), options.spaceProgram.map(({ name }) => name));
+assert.ok(exportedIfc.ofType('IFCRELAGGREGATES').some((id) =>
+  exportedIfc.attr(id, 'RelatingObject').ref === storey
+  && JSON.stringify(exportedIfc.attr(id, 'RelatedObjects')) === JSON.stringify(spaceIds.map((ref) => ({ ref })))));
+
+for (const [index, spaceId] of spaceIds.entries()) {
+  const attr = (id, name) => exportedIfc.attr(id, name);
+  const placement = attr(spaceId, 'ObjectPlacement').ref;
+  assert.deepEqual(attr(placement, 'PlacementRelTo'), storeyPlacement);
+  const relative = attr(placement, 'RelativePlacement').ref;
+  const { x, y } = study.spaceLayout.spaces[index].footprint[0];
+  assert.deepEqual(attr(attr(relative, 'Location').ref, 'Coordinates'), [x, y, 0]);
+  const representation = attr(spaceId, 'Representation').ref;
+  const [shape] = attr(representation, 'Representations');
+  const [solid] = attr(shape.ref, 'Items');
+  assert.equal(attr(solid.ref, 'Depth'), study.stationBuilding.height);
+}
+assert.deepEqual(exportedIfc.ofType('IFCQUANTITYAREA')
+  .filter((id) => exportedIfc.attr(id, 'Name') === 'NetFloorArea')
+  .map((id) => exportedIfc.attr(id, 'AreaValue')), options.spaceProgram.map(({ area }) => area));
+const withoutSpaces = calculateSiteStudy(civil, xml, { ...options, spaceProgram: undefined });
+assert.equal(readIfc(writeStudyIfc(civil, withoutSpaces, 1, { name: 'StationForm', revision })).ofType('IFCSPACE').length, 0);
+
 assert.match(ifc, /IFCSLAB\(/);
 assert.match(ifc, /IFCPAVEMENT\(/);
 assert.match(ifc, /'PedestrianLinkStartLevel',\$,IFCLENGTHMEASURE\(21\.\)/);
@@ -237,7 +266,7 @@ assert.match(ifc, /IFCTRIANGULATEDIRREGULARNETWORK\(/);
 assert.match(ifc, /'CalculationId',\$,IFCLABEL\('1234567890abcdef'\)/);
 assert.match(ifc, /'Alternative',\$,IFCLABEL\('B'\)/);
 assert.match(ifc, /'PlazaLevel',\$,IFCLENGTHMEASURE\(12\.\)/);
-assert.throws(() => writeStudyIfc(civil.writeCivilIfc, calculation, 2, { name: 'StationForm', revision }), /대안을 선택하세요/);
+assert.throws(() => writeStudyIfc(civil, calculation, 2, { name: 'StationForm', revision }), /대안을 선택하세요/);
 assert.match(planDxf, /AC1009[\s\S]*GRADING_LIMIT[\s\S]*1234567890abcdef/);
 assert.match(sectionDxf, /AC1009[\s\S]*PROPOSED_GROUND[\s\S]*1234567890abcdef/);
 assert.match(planDxf, /STATION_BUILDING/);

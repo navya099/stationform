@@ -233,7 +233,7 @@ function openWindow(engine) {
     } else if (kind === 'earthwork') {
       data = writeEarthworkCsv(result, revision);
     } else if (kind === 'model') {
-      data = writeStudyIfc(engine.writeCivilIfc, calculation, selected, { name: basename(path, `.${ext}`), revision });
+      data = writeStudyIfc(engine, calculation, selected, { name: basename(path, `.${ext}`), revision });
     } else {
       data = writeStudyDxf(engine.writeDxf, result, revision, kind, selected);
     }

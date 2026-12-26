@@ -1,4 +1,5 @@
 import { accessRoadSurface } from './access-road.mjs';
+import { appendIfcStationSpaces } from './station-space-ifc.mjs';
 
 function platformMesh(deck, side) {
   const positions = [];
@@ -13,7 +14,7 @@ function platformMesh(deck, side) {
   return { kind: 'mesh', positions, indices };
 }
 
-export function writeStudyIfc(writeCivilIfc, calculation, selected, { name, revision }) {
+export function writeStudyIfc({ writeCivilIfc, guid, formatString, formatReal }, calculation, selected, { name, revision }) {
   const { study, proposedSurfaces, platformDeck, sourceCrs } = calculation;
   const alternative = Number.isInteger(selected) ? study.alternatives[selected] : undefined;
   if (!alternative) throw new Error('내보낼 대안을 선택하세요.');
@@ -72,11 +73,12 @@ export function writeStudyIfc(writeCivilIfc, calculation, selected, { name, revi
     }] : [],
   };
 
-  return writeCivilIfc(model, {
+  const seed = `StationForm|${revision}|${selected}`;
+  const exported = writeCivilIfc(model, {
     schema: 'IFC4X3_ADD2',
     // Keep numeric project coordinates even when LandXML supplies no projected CRS.
     origin: { x: 0, y: 0, z: 0 },
-    seed: `StationForm|${revision}|${selected}`,
+    seed,
     projectPsets: [['StationForm_Study', [
       ['CalculationId', revision, 'label'],
       ['Alternative', alternative.name, 'label'],
@@ -100,5 +102,10 @@ export function writeStudyIfc(writeCivilIfc, calculation, selected, { name, revi
       ['PedestrianLinkStationLevelDifference', linkLevels?.stationLevelDifference, 'len'],
       ['SourceCrs', sourceCrs?.epsgCode ? `EPSG:${sourceCrs.epsgCode}` : sourceCrs?.name, 'label'],
     ]]],
-  }).text;
+  });
+  return building && study.spaceLayout
+    ? appendIfcStationSpaces(exported, study.spaceLayout.spaces, building.height, {
+      formatString, formatReal, guid: (tag) => guid(`${seed}|station-space|${tag}`),
+    })
+    : exported.text;
 }

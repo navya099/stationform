@@ -11,6 +11,8 @@ export const civilCraftModules = {
   'terrain-section.js': ['cutSection', 'crossing'],
   'dxf.js': ['writeDxf'],
   'ifc-civil.js': ['writeCivilIfc'],
+  'landscape/ifc-landscape.js': ['guid'],
+  'ifc/step.js': ['formatString', 'formatReal'],
   'raster.js': ['openRaster', 'readWindow'],
   'terrain.js': ['gridTin'],
 };
