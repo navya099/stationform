@@ -1,14 +1,48 @@
+export const frameFields = {
+  spanX: ['종방향 최대 간격', 8],
+  spanY: ['횡방향 최대 간격', 8],
+  columnX: ['기둥 종방향 치수', 0.5],
+  columnY: ['기둥 횡방향 치수', 0.5],
+  beamWidth: ['보 폭', 0.35],
+  beamDepth: ['보 높이', 0.6],
+  floorThickness: ['바닥 슬래브 두께', 0.3],
+  roofThickness: ['지붕 두께', 0.2],
+};
+
+export function frameInput(building) {
+  const values = {};
+  for (const [key, [label, fallback]] of Object.entries(frameFields)) {
+    const value = building[key] === undefined ? fallback : building[key];
+    if (!Number.isFinite(value) || value <= 0) throw new RangeError(`${label}에 양수를 입력하세요.`);
+    values[key] = value;
+  }
+  return values;
+}
+
+export function frameGrid(building) {
+  const { length, width, height, columnX, columnY, beamWidth, beamDepth, floorThickness, roofThickness } = building;
+  if (beamWidth > Math.min(columnX, columnY)) throw new RangeError('보 폭이 기둥 단면을 초과합니다.');
+  if (height <= floorThickness + roofThickness + beamDepth) {
+    throw new RangeError('역사 높이가 바닥·지붕 두께와 보 높이의 합보다 커야 합니다.');
+  }
+  const nx = Math.ceil((length - columnX) / building.spanX);
+  const ny = Math.ceil((width - columnY) / building.spanY);
+  const dx = (length - columnX) / nx;
+  const dy = (width - columnY) / ny;
+  if (nx < 1 || ny < 1 || dx <= columnX || dy <= columnY) {
+    throw new RangeError('기둥이 겹칩니다. 기둥 간격을 늘리거나 단면을 줄이세요.');
+  }
+  if ((nx + 1) * (ny + 1) > 2500) throw new RangeError('개념 기둥 수가 2,500개를 초과합니다.');
+  return { nx, ny, dx, dy };
+}
+
 // Concept dimensions in metres. The local axes follow the mass footprint.
 export function buildStationFrame(building) {
-  const { length, width, floorLevel, roofLevel, footprint } = building;
-  const column = 0.5;
-  const beamWidth = 0.35;
-  const floorTop = floorLevel + 0.3;
-  const roofBase = roofLevel - 0.2;
-  const beamBase = roofBase - 0.6;
-  if (length <= 2 * column || width <= 2 * column || beamBase <= floorTop) {
-    throw new RangeError('개념 부재 생성에는 길이·폭 1 m 초과, 높이 1.1 m 초과가 필요합니다.');
-  }
+  const { length, width, floorLevel, roofLevel, footprint, columnX, columnY, beamWidth } = building;
+  const { nx, ny, dx, dy } = frameGrid(building);
+  const floorTop = floorLevel + building.floorThickness;
+  const roofBase = roofLevel - building.roofThickness;
+  const beamBase = roofBase - building.beamDepth;
   const [origin, across, , along] = footprint;
   const point = (u, v) => ({
     x: origin.x + (along.x - origin.x) * u / length + (across.x - origin.x) * v / width,
@@ -21,22 +55,16 @@ export function buildStationFrame(building) {
   }
   add('floor', 'IfcSlab', '바닥 슬래브', 0, 0, length, width, floorLevel, floorTop);
   add('roof', 'IfcRoof', '평지붕', 0, 0, length, width, roofBase, roofLevel);
-  const nx = Math.ceil((length - column) / 8);
-  const ny = Math.ceil((width - column) / 8);
-  if ((nx + 1) * (ny + 1) > 2500) throw new RangeError('개념 기둥 수가 2,500개를 초과합니다.');
-  const dx = (length - column) / nx;
-  const dy = (width - column) / ny;
-  const inset = (column - beamWidth) / 2;
   for (let i = 0; i <= nx; i++) {
     for (let j = 0; j <= ny; j++) {
       const u = i * dx;
       const v = j * dy;
       const grid = `${i + 1}-${j + 1}`;
-      add('column-' + grid, 'IfcColumn', '기둥 ' + grid, u, v, column, column, floorTop, roofBase);
+      add('column-' + grid, 'IfcColumn', '기둥 ' + grid, u, v, columnX, columnY, floorTop, roofBase);
       if (i < nx) add('beam-x-' + grid, 'IfcBeam', '종보 ' + grid,
-        u + column, v + inset, dx - column, beamWidth, beamBase, roofBase);
+        u + columnX, v + (columnY - beamWidth) / 2, dx - columnX, beamWidth, beamBase, roofBase);
       if (j < ny) add('beam-y-' + grid, 'IfcBeam', '횡보 ' + grid,
-        u + inset, v + column, beamWidth, dy - column, beamBase, roofBase);
+        u + (columnX - beamWidth) / 2, v + columnY, beamWidth, dy - columnY, beamBase, roofBase);
     }
   }
   return members;

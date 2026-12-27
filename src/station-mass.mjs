@@ -1,3 +1,5 @@
+import { frameGrid, frameInput } from './station-frame.mjs';
+
 const dimensions = {
   length: '길이',
   width: '폭',
@@ -24,7 +26,9 @@ export function stationBuildingInput(building) {
     const requirement = type === 'elevated' ? '0 이상' : '양수';
     throw new RangeError(`${template.label} ${template.offsetLabel}은(는) ${requirement}이어야 합니다.`);
   }
-  return { type, frame: building.frame === true, ...size, [template.key]: offset };
+  const input = { type, frame: building.frame === true, ...size, [template.key]: offset, ...frameInput(building) };
+  if (input.frame) frameGrid(input);
+  return input;
 }
 
 export function buildStationMass(building, reference, railLevel, station, range, section, groundLevel) {

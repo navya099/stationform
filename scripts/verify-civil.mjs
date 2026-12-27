@@ -240,6 +240,28 @@ const { IfcFile } = await import(pathToFileURL(resolve(checkout, 'app/ifc/model.
 const readIfc = (text) => IfcFile.open(new TextEncoder().encode(text));
 const exportedIfc = readIfc(ifc);
 assert.equal(study.members.length, 42);
+const customFrame = (changes) => calculateSiteStudy(civil, xml, {
+  ...options, stationBuilding: { ...options.stationBuilding, ...changes },
+});
+const custom = customFrame({
+  spanX: 6, spanY: 5, columnX: 0.6, columnY: 0.4,
+  beamWidth: 0.3, beamDepth: 0.8, floorThickness: 0.4, roofThickness: 0.25,
+});
+const member = (tag) => custom.study.members.find((item) => item.tag === tag);
+assert.equal(member('column-1-1').length, 0.6);
+assert.equal(member('column-1-1').width, 0.4);
+assert.equal(member('beam-x-1-1').width, 0.3);
+assert.equal(member('beam-y-1-1').length, 0.3);
+assert.equal(member('beam-y-1-1').body.z0, 25.95);
+assert.equal(member('floor').body.z1, 21.4);
+assert.equal(member('roof').body.z0, 26.75);
+const customIfc = readIfc(writeStudyIfc(civil, custom, 0, { name: 'Grid', revision }));
+assert.equal(customIfc.ofType('IFCCOLUMN').length, 25);
+assert.equal(customIfc.ofType('IFCBEAM').length, 40);
+assert.throws(() => customFrame({ spanX: 0.4 }), /기둥이 겹칩니다/);
+assert.throws(() => customFrame({ beamWidth: 0.7 }), /보 폭/);
+assert.throws(() => customFrame({ beamDepth: 6 }), /역사 높이/);
+assert.throws(() => customFrame({ spanY: 0 }), /양수/);
 assert.equal(new Set(study.members.map(({ tag }) => tag)).size, 42);
 assert.equal(exportedIfc.ofType('IFCCOLUMN').length, 16);
 assert.equal(exportedIfc.ofType('IFCBEAM').length, 24);

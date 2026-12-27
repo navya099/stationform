@@ -2,7 +2,7 @@
 export function appendIfcStationSpaces({ text, tags }, spaces, height, { guid, formatString, formatReal }) {
   const storeyId = Object.keys(tags).find((id) => tags[id] === 'storey|station-building|0');
   const storey = storeyId && new RegExp(
-    `^(#\\d+)=IFCBUILDINGSTOREY\\('${storeyId}',\\$,'Level 1',\\$,\\$,(#\\d+),`, 'm',
+    `^(#\\d+)=IFCBUILDINGSTOREY\\('${RegExp.escape(storeyId)}',\\$,'Level 1',\\$,\\$,(#\\d+),`, 'm',
   ).exec(text);
   const body = /^(#\d+)=IFCGEOMETRICREPRESENTATIONSUBCONTEXT\('Body','Model',/m.exec(text);
   const end = /\n#(\d+)=[^\n]+;\nENDSEC;\nEND-ISO-10303-21;\n$/.exec(text);

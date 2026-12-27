@@ -1,3 +1,4 @@
+import { frameFields, frameGrid } from '../src/station-frame.mjs';
 import { updateScene } from './scene.mjs';
 import { drawBuildingPlan, drawPlan, drawSection } from './drawings.mjs';
 
@@ -7,7 +8,7 @@ const ui = Object.fromEntries([
   'plaza-level', 'source-name', 'settings-name', 'calculate', 'status', 'track-name',
   'clearance-results', 'section-name', 'plan', 'section', 'volumes', 'rail-level', 'platform-level',
   'report-intent', 'report-rationale',
-  'frame', 'building-enabled', 'building-fields', 'building-length', 'building-width', 'building-height',
+  'frame-editor', 'frame-summary', 'frame-dimensions', 'frame', 'building-enabled', 'building-fields', 'building-length', 'building-width', 'building-height',
   'building-type', 'building-clearance', 'building-offset-label', 'building-summary', 'building-levels', 'building-area',
   'building-plan-sheet', 'building-plan', 'building-plan-dimensions', 'building-plan-spaces', 'building-plan-rows',
   'space-rows', 'add-space', 'space-summary',
@@ -25,7 +26,27 @@ const roadFields = {
   x: ui['road-x'], y: ui['road-y'], width: ui['road-width'],
   plazaEdge: ui['road-edge'], maxGradePercent: ui['road-limit'],
 };
+const frameControls = {};
+for (const [key, [title, initial]] of Object.entries(frameFields)) {
+  const label = document.createElement('label');
+  label.textContent = title;
+  const field = document.createElement('input');
+  Object.assign(field, { type: 'number', name: key, step: 'any', required: true, defaultValue: initial });
+  label.append(field);
+  ui['frame-dimensions'].append(label);
+  frameControls[key] = field;
+}
+
+function updateFrameControls() {
+  ui['frame-editor'].hidden = !ui.frame.checked;
+  for (const field of Object.values(frameControls)) {
+    field.disabled = !ui.frame.checked;
+    if (field.disabled && !(field.valueAsNumber > 0)) field.value = field.defaultValue;
+  }
+}
+
 const buildingFields = {
+  ...frameControls,
   length: ui['building-length'],
   width: ui['building-width'],
   height: ui['building-height'],
@@ -90,6 +111,7 @@ function readBuilding() {
 
 function showBuilding(building) {
   ui.frame.checked = Boolean(building?.frame);
+  updateFrameControls();
   ui['building-enabled'].checked = Boolean(building);
   ui['building-fields'].hidden = !building;
   for (const [key, field] of Object.entries(buildingFields)) field.value = building?.[key] ?? field.defaultValue;
@@ -163,6 +185,11 @@ function updateExportButtons() {
     && sameBuilding && sameRoad && sameLink && calculatedSpaces === JSON.stringify(readSpaces())
     && alternatives.every(({ plazaLevel }, index) => plazaLevel === study.alternatives[index].plazaLevel);
   ui['building-plan-sheet'].hidden = !current || !study.stationBuilding;
+  ui['frame-summary'].textContent = '';
+  if (current && building?.frame) {
+    const { nx, ny, dx, dy } = frameGrid(building);
+    ui['frame-summary'].textContent = `실제 간격 ${format.format(dx)} × ${format.format(dy)} m · 기둥 ${(nx + 1) * (ny + 1)}개`;
+  }
   updateScene(current ? study : null, selected);
   const results = ui['clearance-results'];
   results.hidden = !current || !study.clearances;
@@ -494,7 +521,10 @@ ui['plaza-level'].addEventListener('input', () => {
   alternatives[selected].plazaLevel = ui['plaza-level'].valueAsNumber;
   studyChanged();
 });
-ui.frame.addEventListener('change', studyChanged);
+ui.frame.addEventListener('change', () => {
+  updateFrameControls();
+  studyChanged();
+});
 ui.station.addEventListener('input', studyChanged);
 ui['space-rows'].addEventListener('input', studyChanged);
 ui['add-space'].addEventListener('click', () => {
