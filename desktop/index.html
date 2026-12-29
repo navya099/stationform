@@ -85,6 +85,12 @@
             </select>
             <label for="link-width">폭 (m)</label><input id="link-width" type="number" step="any" value="3" required>
             <label for="link-edge">광장 접속 경계 번호</label><input id="link-edge" type="number" min="1" step="1" value="3" required>
+            <div id="access-selectors">
+              <label for="plaza-access">광장 측 수직 이동</label>
+              <select id="plaza-access"></select>
+              <label for="station-access">역사 측 수직 이동</label>
+              <select id="station-access"></select>
+            </div>
             <div id="link-offset-row">
               <label for="link-offset" id="link-offset-label">높은 접속부 위 추가 높이 (m)</label><input id="link-offset" type="number" min="0" step="any" value="0" required>
             </div>
@@ -167,6 +173,7 @@
       <section class="report-tools" id="link-results" hidden>
         <h2>보행 연결시설</h2>
         <p id="link-overview" class="result-context"></p>
+        <div id="access-results"></div>
         <table>
           <thead><tr><th scope="col">대안</th><th scope="col" id="link-plaza-heading">광장 (m)</th><th scope="col" id="link-station-heading">역사 (m)</th></tr></thead>
           <tbody id="link-levels"></tbody>

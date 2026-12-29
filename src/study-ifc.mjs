@@ -1,3 +1,4 @@
+import { accessElement } from './vertical-access.mjs';
 import { accessRoadSurface } from './access-road.mjs';
 import { appendIfcStationSpaces } from './station-space-ifc.mjs';
 
@@ -51,7 +52,7 @@ export function sceneElements(calculation, selected) {
       name: '승강장 개념 표면',
       objectType: 'Concept platform deck',
       body: platformMesh(platformDeck, study.platform.edgeOffset),
-    }, ...roadElement, ...linkElement, ...(calculation.clearanceMeshes ?? [])];
+    }, ...roadElement, ...linkElement, ...(alternative.facilities ?? []).map(accessElement), ...(calculation.clearanceMeshes ?? [])];
 }
 
 export function writeStudyIfc({ writeCivilIfc, guid, formatString, formatReal }, calculation, selected, { name, revision }) {

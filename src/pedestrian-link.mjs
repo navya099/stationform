@@ -1,3 +1,4 @@
+import { accessTypes } from './vertical-access.mjs';
 import { frameGrid } from './station-frame.mjs';
 import { entranceCandidates } from './station-walls.mjs';
 
@@ -9,7 +10,11 @@ export function pedestrianLinkInput(input) {
     || plazaEdge < 1 || !Number.isFinite(offset) || offset < 0 || (type === 'underpass' && offset === 0)) {
     throw new RangeError('보행 연결시설의 형식, 폭, 광장 경계 번호와 표고 오프셋을 확인하세요.');
   }
-  return { type, width, plazaEdge, offset: type === 'ground' ? 0 : offset };
+  const { plazaAccess = 'none', stationAccess = 'none' } = input;
+  if (!accessTypes.has(plazaAccess) || !accessTypes.has(stationAccess)) {
+    throw new RangeError('수직 이동시설 형식을 확인하세요.');
+  }
+  return { type, width, plazaEdge, plazaAccess, stationAccess, offset: type === 'ground' ? 0 : offset };
 }
 
 function ringEdges(ring) {

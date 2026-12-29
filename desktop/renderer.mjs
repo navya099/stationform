@@ -1,3 +1,4 @@
+import { accessTypes, accessSummary } from '../src/vertical-access.mjs';
 import { frameFields, frameGrid } from '../src/station-frame.mjs';
 import { updateScene } from './scene.mjs';
 import { drawBuildingPlan, drawPlan, drawSection } from './drawings.mjs';
@@ -14,7 +15,7 @@ const ui = Object.fromEntries([
   'space-rows', 'add-space', 'space-summary',
   'road-enabled', 'road-fields', 'road-x', 'road-y', 'road-width', 'road-edge', 'road-limit',
   'road-results', 'road-overview', 'road-grades', 'volume-scope',
-  'link-enabled', 'link-fields', 'link-type', 'link-width', 'link-edge', 'link-offset', 'link-offset-row',
+  'access-results', 'access-selectors', 'plaza-access', 'station-access', 'link-enabled', 'link-fields', 'link-type', 'link-width', 'link-edge', 'link-offset', 'link-offset-row',
   'link-offset-label', 'link-results', 'link-overview', 'link-levels', 'link-plaza-heading', 'link-station-heading',
 ].map((id) => [id, document.getElementById(id)]));
 const files = { source: null, settings: null, dem: null };
@@ -81,10 +82,16 @@ function updateRoadFields() {
   ui['road-fields'].disabled = !files.settings || !ui['road-enabled'].checked;
 }
 
+for (const field of [ui['plaza-access'], ui['station-access']]) {
+  for (const [value, label] of accessTypes) field.add(new Option(label, value));
+  field.addEventListener('change', studyChanged);
+}
+
 function readLink() {
   if (!ui['link-enabled'].checked) return null;
   const type = ui['link-type'].value;
   return {
+    plazaAccess: ui['plaza-access'].value, stationAccess: ui['station-access'].value,
     type, width: ui['link-width'].valueAsNumber, plazaEdge: ui['link-edge'].valueAsNumber,
     offset: type === 'ground' ? 0 : ui['link-offset'].valueAsNumber,
   };
@@ -96,6 +103,7 @@ function updateLinkFields() {
   const type = ui['link-type'].value;
   ui['link-enabled'].disabled = !allowed;
   ui['link-fields'].hidden = ui['link-fields'].disabled = !enabled;
+  ui['access-selectors'].hidden = type === 'ground';
   ui['link-offset-row'].hidden = ui['link-offset'].disabled = type === 'ground';
   ui['link-offset-label'].textContent = type === 'underpass' ? '낮은 접속부·지표면 아래 깊이 (m)' : '높은 접속부 위 추가 높이 (m)';
 }
@@ -240,6 +248,13 @@ function presentLink() {
       + ` · 통로 실길이 ${format.format(selectedLink.walkingSurfaceLength)} m`
       + ` · 양단 수직 이동 합계 ${format.format(selectedLink.verticalTransfer)} m`;
   }
+  ui['access-results'].replaceChildren();
+  for (const item of study.alternatives[selected].facilities ?? []) {
+    const row = document.createElement('p');
+    row.textContent = accessSummary(item);
+    row.toggleAttribute('data-warning', item.outside || item.narrow);
+    ui['access-results'].append(row);
+  }
   ui['link-plaza-heading'].textContent = ground ? '광장 표고 (m)' : '광장 표고차 (m)';
   ui['link-station-heading'].textContent = ground ? '역사 표고 (m)' : '역사 표고차 (m)';
   for (const [index, { name, pedestrianLink }] of study.alternatives.entries()) {
@@ -347,6 +362,8 @@ function showSettings(result) {
   const link = result.pedestrianLink;
   ui['link-enabled'].checked = Boolean(link);
   ui['link-type'].value = link?.type ?? 'bridge';
+  ui['plaza-access'].value = link?.plazaAccess ?? 'none';
+  ui['station-access'].value = link?.stationAccess ?? 'none';
   ui['link-width'].value = link?.width ?? ui['link-width'].defaultValue;
   ui['link-edge'].value = link?.plazaEdge ?? ui['link-edge'].defaultValue;
   ui['link-offset'].value = link?.offset ?? ui['link-offset'].defaultValue;

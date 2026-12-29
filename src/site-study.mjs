@@ -1,3 +1,4 @@
+import { verticalAccess } from './vertical-access.mjs';
 import { buildStationFrame } from './station-frame.mjs';
 import { railClearances, sweepLimits } from './rail-clearance.mjs';
 import { layOutStationSpaces } from './station-spaces.mjs';
@@ -149,10 +150,15 @@ export function calculateSiteStudy(civil, xml, options, dem, surfaceFile) {
       const earthwork = civil.gridVolume(ground, surface, { cell: volumeCell, region: regions[0] });
       if (!earthwork.cells) throw new Error(`${name} 대안에서 토공량을 산정할 격자가 없습니다.`);
       proposedSurfaces.push(surface);
+      const levels = pedestrianLink && pedestrianLevels(
+        pedestrianLink, plazaLevel, pedestrianLink.entrance?.level ?? stationBuilding.floorLevel,
+      );
+      const facilities = levels && verticalAccess(civil, pedestrianLink, levels, plaza.boundary, stationBuilding);
       return {
         name, plazaLevel, earthwork, gradingBoundary: regions[0], plannedSection: cutSection(surface),
         ...(accessRoad && { accessRoad: gradeAccessRoad(accessRoad, plazaLevel) }),
-        ...(pedestrianLink && { pedestrianLink: pedestrianLevels(pedestrianLink, plazaLevel, pedestrianLink.entrance?.level ?? stationBuilding.floorLevel) }),
+        ...(levels && { pedestrianLink: levels }),
+        ...(facilities?.length && { facilities }),
       };
     }),
   };

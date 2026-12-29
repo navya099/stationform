@@ -1,3 +1,4 @@
+import { accessSummary } from '../src/vertical-access.mjs';
 import { drawPlan, drawSection } from './drawings.mjs';
 
 const number = new Intl.NumberFormat('ko-KR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -78,6 +79,9 @@ async function render() {
       const route = alternative.pedestrianLink;
       element('link-overview').textContent += ` · 출입문 ${link.entrance.id} (문턱 ${format(link.entrance.level)} m)`
         + ` · 통로 실길이 ${format(route.walkingSurfaceLength)} m · 양단 수직 이동 합계 ${format(route.verticalTransfer)} m`;
+    }
+    for (const item of alternative.facilities ?? []) {
+      element('link-overview').append(document.createElement('br'), accessSummary(item));
     }
     for (const [index, { name, pedestrianLink }] of study.alternatives.entries()) {
       const row = element('link-levels').insertRow();

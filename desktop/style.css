@@ -117,7 +117,7 @@ svg .vehicle-limit { stroke: var(--pedestrian); }
 svg .structure-limit { stroke: var(--road); stroke-dasharray: 4 3; }
 .vehicle-key { --key: var(--pedestrian); }
 .structure-key { --key: var(--road); }
-#clearance-results [data-warning] { color: #ffb7a7; }
+#access-results [data-warning], #clearance-results [data-warning] { color: #ffb7a7; }
 
 #scene summary { padding: .65rem .85rem; cursor: pointer; font-weight: 650; }
 #scene input { width: auto; margin-right: .4rem; }

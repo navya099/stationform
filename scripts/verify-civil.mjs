@@ -239,6 +239,36 @@ assert.match(ifc, /IFCBUILDINGELEMENTPROXY\(/);
 const { IfcFile } = await import(pathToFileURL(resolve(checkout, 'app/ifc/model.js')).href);
 const readIfc = (text) => IfcFile.open(new TextEncoder().encode(text));
 const exportedIfc = readIfc(ifc);
+const accessStudy = (plazaAccess, stationAccess, link = underpassOptions.pedestrianLink) =>
+  calculateSiteStudy(civil, xml, { ...options, pedestrianLink: { ...link, plazaAccess, stationAccess } });
+const stairsAndLift = accessStudy('stairs', 'lift');
+const [stairs, lift] = stairsAndLift.study.alternatives[1].facilities;
+assert.equal(stairs.steps, 18);
+assert.equal(stairs.startLevel, 9);
+assert.equal(stairs.endLevel, 12);
+assert.equal(stairs.outside, false);
+assert.equal(lift.endLevel, 21);
+assert.equal(lift.outside, false);
+assert.equal(stairsAndLift.study.alternatives[0].facilities[0].steps, 12);
+const slopes = accessStudy('ramp', 'escalator');
+const [ramp, escalator] = slopes.study.alternatives[1].facilities;
+assert.equal(ramp.run, 36);
+assert.equal(ramp.outside, true);
+assert.ok(Math.abs(escalator.run - 12 * Math.sqrt(3)) < 1e-8);
+assert.equal(accessStudy('lift', 'stairs', options.pedestrianLink).study.alternatives[0].facilities.length, 1);
+assert.equal(accessStudy('lift', 'stairs', { ...options.pedestrianLink, type: 'ground' }).study.alternatives[0].facilities, undefined);
+assert.throws(() => accessStudy('unknown', 'stairs'), /수직 이동시설/);
+assert.match(writeEarthworkCsv(slopes.study, revision), /경계 초과/);
+assert.match(writeStudyDxf(civil.writeDxf, slopes.study, revision, 'plan', 1), /VERTICAL_ACCESS/);
+for (const model of [stairsAndLift, slopes]) {
+  const file = readIfc(writeStudyIfc(civil, model, 1, { name: 'Access', revision }));
+  for (const item of model.study.alternatives[1].facilities) {
+    const [id] = file.ofType(item.cls.toUpperCase());
+    assert.equal(file.attr(id, 'Name'), item.name);
+    assert.ok(file.attr(id, 'Representation')?.ref);
+    if (item.predefined) assert.equal(file.attr(id, 'PredefinedType').enum, item.predefined);
+  }
+}
 assert.equal(study.members.length, 42);
 const customFrame = (changes) => calculateSiteStudy(civil, xml, {
   ...options, stationBuilding: { ...options.stationBuilding, ...changes },

@@ -3,6 +3,8 @@ import * as T from '../node_modules/three/build/three.module.js';
 const colors = {
   'station-platform': 0x79b9ff,
   'access-road': 0xdbbd87,
+  'vertical-plaza': 0xffb754,
+  'vertical-station': 0xffb754,
   'pedestrian-link': 0x8ed9ea,
   'vehicle-limit': 0x46e4df,
   'structure-limit': 0xffb754,

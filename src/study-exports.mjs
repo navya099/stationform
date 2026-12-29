@@ -1,6 +1,8 @@
+import { accessSummary } from './vertical-access.mjs';
 const layers = {
   TRACK_CENTER: 7,
   PEDESTRIAN_AXIS: 2,
+  VERTICAL_ACCESS: 2,
   PLATFORM: 4,
   PLAZA: 3,
   ACCESS_ROAD: 30,
@@ -35,8 +37,8 @@ export function writeEarthworkCsv(study, revision) {
     '성토 (m³)', '순성토 (m³)', '격자 크기 (m)', '계산 면적 (m²)',
     '진입로 길이 (m)', '진입로 종단경사 (%)', '검토 경사 (%)', '경사 초과', '토공량 범위',
     '보행 연결 형식', '보행 길이 (m)', '보행 시작 표고 (m)', '보행 끝 표고 (m)', '보행 종단경사 (%)',
-    '광장 접속 표고차 (m)', '역사 접속 표고차 (m)', '출입문', '문턱 표고 (m)', '통로 실길이 (m)', '양단 수직 이동 합계 (m)'];
-  const rows = study.alternatives.map(({ name, plazaLevel, earthwork, accessRoad, pedestrianLink }) => [
+    '광장 접속 표고차 (m)', '역사 접속 표고차 (m)', '출입문', '문턱 표고 (m)', '통로 실길이 (m)', '양단 수직 이동 합계 (m)', '광장 측 수직 이동', '역사 측 수직 이동'];
+  const rows = study.alternatives.map(({ name, plazaLevel, earthwork, accessRoad, pedestrianLink, facilities = [] }) => [
     revision, study.track.name, study.track.profile, study.station.value, name, plazaLevel,
     earthwork.cut, earthwork.fill, earthwork.net, earthwork.cell, earthwork.area,
     study.accessRoad?.length ?? '', accessRoad?.gradePercent ?? '', study.accessRoad?.maxGradePercent ?? '',
@@ -47,6 +49,10 @@ export function writeEarthworkCsv(study, revision) {
     pedestrianLink?.stationLevelDifference ?? '', study.pedestrianLink?.entrance?.id ?? '',
     study.pedestrianLink?.entrance?.level ?? '', pedestrianLink?.walkingSurfaceLength ?? '',
     pedestrianLink?.verticalTransfer ?? '',
+    ...['plaza', 'station'].map((side) => {
+      const item = facilities.find((entry) => entry.side === side);
+      return item ? accessSummary(item) : '';
+    }),
   ]);
   return csvTable(headers, rows);
 }
@@ -99,6 +105,10 @@ function planEntities(study, alternative) {
       label(study.pedestrianLink.entrance.point.x, study.pedestrianLink.entrance.point.y,
         '출입문 ' + study.pedestrianLink.entrance.id),
     ] : []),
+    ...(alternative.facilities ?? []).flatMap((item) => [
+      polyline('VERTICAL_ACCESS', item.footprint, true),
+      label(item.footprint[2].x, item.footprint[2].y, item.name),
+    ]),
     polyline('GRADING_LIMIT', alternative.gradingBoundary, true),
     polyline('SECTION_CUT', line),
     ...[line[0], line.at(-1)].map(({ x, y }) => label(x, y, 'A')),
