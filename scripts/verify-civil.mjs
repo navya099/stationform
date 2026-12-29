@@ -243,6 +243,23 @@ assert.equal(study.members.length, 42);
 const customFrame = (changes) => calculateSiteStudy(civil, xml, {
   ...options, stationBuilding: { ...options.stationBuilding, ...changes },
 });
+const enclosed = customFrame({ walls: true });
+const enclosedIfc = readIfc(writeStudyIfc(civil, enclosed, 0, { name: 'Walls', revision }));
+const enclosedPlan = writeStudyDxf((drawing) => ({ text: drawing }), enclosed.study, revision, 'building-plan', 0);
+for (const cls of ['IfcWall', 'IfcWindow', 'IfcDoor']) {
+  const parts = enclosed.study.members.filter((part) => part.cls === cls);
+  const ids = enclosedIfc.ofType(cls.toUpperCase());
+  assert.ok(parts.length > 0);
+  assert.equal(ids.length, parts.length);
+  assert.ok(ids.every((id) => enclosedIfc.attr(id, 'Representation')?.ref));
+  assert.ok(parts.every(({ length, width, body }) => length > 0 && width > 0 && body.z1 > body.z0));
+}
+assert.equal(enclosedIfc.ofType('IFCDOOR').length, 4);
+assert.equal(enclosedPlan.entities.filter((item) => item.layer === 'STATION_DOOR').length, 4);
+assert.equal(enclosedPlan.entities.filter((item) => item.layer === 'STATION_WINDOW').length,
+  enclosedIfc.ofType('IFCWINDOW').length);
+assert.equal(exportedIfc.ofType('IFCWALL').length, 0);
+assert.throws(() => customFrame({ walls: true, height: 3 }), /출입문 배치/);
 const custom = customFrame({
   spanX: 6, spanY: 5, columnX: 0.6, columnY: 0.4,
   beamWidth: 0.3, beamDepth: 0.8, floorThickness: 0.4, roofThickness: 0.25,

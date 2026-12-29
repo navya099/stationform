@@ -8,7 +8,7 @@ const ui = Object.fromEntries([
   'plaza-level', 'source-name', 'settings-name', 'calculate', 'status', 'track-name',
   'clearance-results', 'section-name', 'plan', 'section', 'volumes', 'rail-level', 'platform-level',
   'report-intent', 'report-rationale',
-  'frame-editor', 'frame-summary', 'frame-dimensions', 'frame', 'building-enabled', 'building-fields', 'building-length', 'building-width', 'building-height',
+  'walls', 'walls-row', 'frame-editor', 'frame-summary', 'frame-dimensions', 'frame', 'building-enabled', 'building-fields', 'building-length', 'building-width', 'building-height',
   'building-type', 'building-clearance', 'building-offset-label', 'building-summary', 'building-levels', 'building-area',
   'building-plan-sheet', 'building-plan', 'building-plan-dimensions', 'building-plan-spaces', 'building-plan-rows',
   'space-rows', 'add-space', 'space-summary',
@@ -38,6 +38,7 @@ for (const [key, [title, initial]] of Object.entries(frameFields)) {
 }
 
 function updateFrameControls() {
+  ui['walls-row'].hidden = !ui.frame.checked;
   ui['frame-editor'].hidden = !ui.frame.checked;
   for (const field of Object.values(frameControls)) {
     field.disabled = !ui.frame.checked;
@@ -103,13 +104,14 @@ function readBuilding() {
   if (!ui['building-enabled'].checked) return null;
   const option = ui['building-type'].selectedOptions[0];
   return {
-    type: option.value, frame: ui.frame.checked,
+    type: option.value, frame: ui.frame.checked, walls: ui.walls.checked,
     ...Object.fromEntries(Object.entries(buildingFields).map(([key, field]) => [key, field.valueAsNumber])),
     [option.dataset.key]: ui['building-clearance'].valueAsNumber,
   };
 }
 
 function showBuilding(building) {
+  ui.walls.checked = Boolean(building?.walls);
   ui.frame.checked = Boolean(building?.frame);
   updateFrameControls();
   ui['building-enabled'].checked = Boolean(building);
@@ -521,6 +523,7 @@ ui['plaza-level'].addEventListener('input', () => {
   alternatives[selected].plazaLevel = ui['plaza-level'].valueAsNumber;
   studyChanged();
 });
+ui.walls.addEventListener('change', studyChanged);
 ui.frame.addEventListener('change', () => {
   updateFrameControls();
   studyChanged();

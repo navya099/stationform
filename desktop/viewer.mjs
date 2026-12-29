@@ -166,11 +166,13 @@ export function createViewer() {
       mass.translate(0, 0, building.floorLevel - railLevel);
       add(mass, 0xe4b0ef, 'building', 0.75);
     }
-    const memberColors = { IfcColumn: 0xc7dcf3, IfcBeam: 0xffcd92, IfcSlab: 0x879eaf, IfcRoof: 0x9ed6dd };
+    const memberColors = {
+      IfcWall: 0xd8cebc, IfcDoor: 0xbd8151, IfcWindow: 0x70c9ee,
+      IfcColumn: 0xc7dcf3, IfcBeam: 0xffcd92, IfcSlab: 0x879eaf, IfcRoof: 0x9ed6dd };
     for (const { tag, cls, body } of study.members ?? []) {
       const geometry = new T.ExtrudeGeometry(shape(body.pts), { depth: body.z1 - body.z0, bevelEnabled: false });
       geometry.translate(0, 0, body.z0 - railLevel);
-      add(geometry, memberColors[cls], tag, tag === 'roof' ? 0.26 : 1, true);
+      add(geometry, memberColors[cls], tag, tag === 'roof' ? 0.26 : cls === 'IfcWindow' ? 0.45 : 1, true);
     }
     const line = new T.Line(new T.BufferGeometry().setFromPoints(track.map(local)),
       new T.LineBasicMaterial({ color: 0xffffff }));

@@ -42,6 +42,7 @@ form label:not(:first-child) { margin-top: .4rem; }
 .building-controls, #building-fields, #road-fields, #link-fields { border: 0; padding: 0; margin: .5rem 0 0; min-width: 0; }
 .building-controls legend { padding: 0; font-weight: 650; }
 .building-toggle { display: flex; align-items: center; gap: .4rem; }
+#walls-row[hidden] { display: none; }
 .building-toggle input { width: auto; }
 #building-fields label, #road-fields label, #link-fields label { display: block; }
 .road-controls summary { cursor: pointer; font-weight: 650; }

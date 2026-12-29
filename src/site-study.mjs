@@ -108,7 +108,7 @@ export function calculateSiteStudy(civil, xml, options, dem, surfaceFile) {
     track: { name: track.name, profile: profileInput.name },
     station: { value: station, x, y, railLevel },
     ...(stationBuilding && { stationBuilding }),
-    ...(stationBuilding?.frame && { members: buildStationFrame(stationBuilding) }),
+    ...(stationBuilding?.frame && { members: buildStationFrame(stationBuilding, spaceLayout) }),
     ...(clearances && { clearances }),
     ...(spaceLayout && { spaceLayout }),
     ...(accessRoad && { accessRoad }),

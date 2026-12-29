@@ -26,7 +26,7 @@ export function stationBuildingInput(building) {
     const requirement = type === 'elevated' ? '0 이상' : '양수';
     throw new RangeError(`${template.label} ${template.offsetLabel}은(는) ${requirement}이어야 합니다.`);
   }
-  const input = { type, frame: building.frame === true, ...size, [template.key]: offset, ...frameInput(building) };
+  const input = { type, frame: building.frame === true, walls: building.walls === true, ...size, [template.key]: offset, ...frameInput(building) };
   if (input.frame) frameGrid(input);
   return input;
 }

@@ -1,3 +1,5 @@
+import { addStationWalls } from './station-walls.mjs';
+
 export const frameFields = {
   spanX: ['종방향 최대 간격', 8],
   spanY: ['횡방향 최대 간격', 8],
@@ -37,7 +39,7 @@ export function frameGrid(building) {
 }
 
 // Concept dimensions in metres. The local axes follow the mass footprint.
-export function buildStationFrame(building) {
+export function buildStationFrame(building, layout) {
   const { length, width, floorLevel, roofLevel, footprint, columnX, columnY, beamWidth } = building;
   const { nx, ny, dx, dy } = frameGrid(building);
   const floorTop = floorLevel + building.floorThickness;
@@ -67,5 +69,6 @@ export function buildStationFrame(building) {
         u + (columnX - beamWidth) / 2, v + columnY, beamWidth, dy - columnY, beamBase, roofBase);
     }
   }
+  if (building.walls) addStationWalls(building, layout, { nx, ny, dx, dy }, add);
   return members;
 }
