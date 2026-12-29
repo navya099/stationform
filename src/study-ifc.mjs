@@ -16,7 +16,7 @@ function platformMesh(deck, side) {
 }
 
 export function sceneElements(calculation, selected) {
-  const { study, platformDeck } = calculation;
+  const { study, decks } = calculation;
   const alternative = study.alternatives[selected];
   const road = study.accessRoad;
   const link = study.pedestrianLink;
@@ -46,13 +46,17 @@ export function sceneElements(calculation, selected) {
       indices: accessSurface.indices,
     },
   }] : [];
-  return [{
-      tag: 'station-platform',
-      cls: 'IfcSlab',
-      name: '승강장 개념 표면',
-      objectType: 'Concept platform deck',
-      body: platformMesh(platformDeck, study.platform.edgeOffset),
-    }, ...(calculation.platformElements ?? []), ...roadElement, ...linkElement, ...(alternative.facilities ?? []).map(accessElement), ...(calculation.clearanceMeshes ?? [])];
+  const platforms = decks.map((deck, index) => ({
+    tag: index ? 'station-platform-2' : 'station-platform',
+    cls: 'IfcSlab',
+    name: decks.length === 1 ? '승강장 개념 표면' : `${index + 1}번 승강장 개념 표면`,
+    objectType: 'Concept platform deck',
+    body: platformMesh(deck, study.platform.decks[index].edgeOffset),
+  }));
+  return [
+    ...platforms, ...calculation.platformElements, ...roadElement, ...linkElement,
+    ...(alternative.facilities ?? []).map(accessElement), ...calculation.clearanceMeshes,
+  ];
 }
 
 export function writeStudyIfc({ writeCivilIfc, guid, formatString, formatReal }, calculation, selected, { name, revision }) {
@@ -93,6 +97,9 @@ export function writeStudyIfc({ writeCivilIfc, guid, formatString, formatReal },
       ['CalculationId', revision, 'label'],
       ['Alternative', alternative.name, 'label'],
       ['Track', study.track.name, 'label'],
+      ['PlatformLayout', study.platform.label, 'label'],
+      ['TrackCount', study.platform.trackOffsets.length, 'int'],
+      ['SecondTrackOffset', study.platform.trackOffsets[1], 'len'],
       ['Station', study.station.value, 'len'],
       ['RailLevel', study.station.railLevel, 'len'],
       ['ExistingTerrainSource', study.terrain.name, 'label'],

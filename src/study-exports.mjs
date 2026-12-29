@@ -86,11 +86,11 @@ function label(x, y, text, h = 0.8) {
 }
 
 function planEntities(study, alternative) {
-  const { track, platform, plaza } = study.plan;
+  const { tracks, platforms, plaza } = study.plan;
   const { line } = study.section;
   return [
-    polyline('TRACK_CENTER', track),
-    polyline('PLATFORM', platform, true),
+    ...tracks.map((track) => polyline('TRACK_CENTER', track)),
+    ...platforms.map((platform) => polyline('PLATFORM', platform, true)),
     ...(study.platform.outlines ?? []).map(({ layer, footprint }) => polyline(layer, footprint, true)),
     polyline('PLAZA', plaza, true),
     ...(study.accessRoad ? [
@@ -118,13 +118,15 @@ function planEntities(study, alternative) {
 }
 
 function sectionEntities(study, alternative) {
-  const { edgeOffset, outerOffset, level } = study.platform.section;
+  const { edgeOffset, level } = study.platform.section;
   const { railLevel } = study.station;
   const profile = (runs, layer) => runs.map((run) => polyline(layer, run.map(({ o, z }) => ({ x: o, y: z }))));
   return [
     ...profile(study.section.ground, 'EXISTING_GROUND'),
     ...profile(alternative.plannedSection, 'PROPOSED_GROUND'),
-    polyline('PLATFORM', [{ x: edgeOffset, y: level }, { x: outerOffset, y: level }]),
+    ...study.platform.decks.map((deck) => polyline('PLATFORM', [
+      { x: deck.edgeOffset, y: level }, { x: deck.outerOffset, y: level },
+    ])),
     ...(study.platform.outlines ?? []).filter((item) => item.section).map(({ layer, section }) =>
       polyline(layer, section.map(({ o, z }) => ({ x: o, y: z })), true)),
     ...(study.stationBuilding ? [polyline('STATION_BUILDING',
@@ -133,7 +135,7 @@ function sectionEntities(study, alternative) {
       kind === 'vehicle' ? 'VEHICLE_LIMIT' : 'STRUCTURE_LIMIT',
       section.map(({ o, z }) => ({ x: o, y: z })), true,
     )),
-    { type: 'point', layer: 'RAIL_LEVEL', x: 0, y: railLevel },
+    ...study.platform.trackOffsets.map((x) => ({ type: 'point', layer: 'RAIL_LEVEL', x, y: railLevel })),
     label(0, railLevel, `레일면 ${railLevel.toFixed(2)} m`),
     label(edgeOffset, level, `승강장 ${level.toFixed(2)} m`),
   ];

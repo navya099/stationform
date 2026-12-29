@@ -134,6 +134,8 @@ function openWindow(engine) {
     if (platform) {
       const { start, end, width, edgeOffset, heightAboveRail } = platform;
       updated.platform = { ...options.platform, start, end, width, edgeOffset, heightAboveRail };
+      if (platform.layout !== undefined) updated.platform.layout = platform.layout;
+      if (platform.trackSpacing !== undefined) updated.platform.trackSpacing = platform.trackSpacing;
       for (const key of ['canopy', 'safetyLine', 'screenDoors']) {
         if (typeof platform[key] === 'boolean') updated.platform[key] = platform[key];
       }
@@ -222,7 +224,7 @@ function openWindow(engine) {
     if (!Number.isInteger(selected) || !calculation?.study.alternatives[selected]) {
       throw new Error('계산을 적용한 뒤 대안을 선택하세요.');
     }
-    const { study, platformDeck, proposedSurfaces } = calculation;
+    const { tracks, proposedSurfaces } = calculation;
     const { pts, faces } = proposedSurfaces[selected].toFaces();
     const positions = new Float64Array(pts.length * 3);
     const indices = new Uint32Array(faces.length * 3);
@@ -231,9 +233,7 @@ function openWindow(engine) {
     return {
       terrain: { positions, indices },
       elements: sceneElements(calculation, selected),
-      track: platformDeck.map(({ point, near }) => ({
-        x: point.x, y: point.y, z: near.z - study.platform.heightAboveRail,
-      })),
+      tracks,
     };
   });
   handle('study:export', async (kind, station, levels, selected, report, building, road, link, spaceProgram, platform) => {

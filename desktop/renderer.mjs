@@ -1,3 +1,4 @@
+import { layouts } from '../src/platform-layout.mjs';
 import { familyLabels } from '../src/platform-families.mjs';
 import { accessTypes, accessSummary } from '../src/vertical-access.mjs';
 import { frameFields, frameGrid } from '../src/station-frame.mjs';
@@ -307,7 +308,7 @@ function present() {
   ui['road-results'].hidden = roadLegend.hidden = !road;
   ui['volume-scope'].hidden = !study;
   ui['volume-scope'].textContent = road ? '광장·진입로 통합 정지' : '광장 부지정지';
-  ui['track-name'].textContent = study?.track.name ?? '';
+  ui['track-name'].textContent = study ? `${study.track.name} · ${study.platform.label}` : '';
   ui['section-name'].textContent = alternative ? `A–A · ${study.station.value} m · 대안 ${alternative.name}` : '';
   ui['rail-level'].textContent = study ? `${format.format(study.station.railLevel)} m` : '—';
   ui['platform-level'].textContent = study ? `${format.format(study.platform.section.level)} m` : '—';
@@ -430,6 +431,24 @@ function showProperties() {
     propertyFields.append(label);
   }
   if (!building) {
+    const layoutLabel = document.createElement('label');
+    layoutLabel.textContent = '선로·승강장 배치';
+    const layout = document.createElement('select');
+    layout.name = 'layout';
+    for (const [key, title] of layouts) layout.add(new Option(title, key));
+    layout.value = object.layout;
+    layoutLabel.append(layout);
+    const spacingLabel = document.createElement('label');
+    spacingLabel.textContent = '선로 중심 간격 (m)';
+    const spacing = document.createElement('input');
+    Object.assign(spacing, { name: 'trackSpacing', type: 'number', step: 'any', required: true, value: object.trackSpacing ?? 4.5 });
+    spacingLabel.append(spacing);
+    propertyFields.append(layoutLabel, spacingLabel);
+    const updateSpacing = () => {
+      spacingLabel.hidden = spacing.disabled = layout.value !== 'side';
+    };
+    layout.onchange = updateSpacing;
+    updateSpacing();
     for (const [name, title] of Object.entries(familyLabels)) {
       const label = document.createElement('label');
       const input = document.createElement('input');
@@ -440,6 +459,9 @@ function showProperties() {
     const note = document.createElement('small');
     const count = (layer) => object.outlines.filter((item) => item.layer === layer).length;
     note.textContent = `기둥 ${count('CANOPY_COLUMN')}개 (최대 8 m 간격) · 스크린도어 ${count('PSD_DOOR')}개 (약 5 m 균등 배치)`;
+    if (object.trackOffsets.length === 2) {
+      note.textContent += ` · 적용 선로 간격 ${format.format(Math.abs(object.trackOffsets[1]))} m`;
+    }
     propertyFields.append(note);
   }
 }
@@ -448,7 +470,13 @@ selector.addEventListener('change', showProperties);
 properties.addEventListener('submit', (event) => {
   event.preventDefault();
   if (!propertyFields.elements.length) return;
-  const values = Object.fromEntries([...propertyFields.elements].map((field) => [field.name, field.type === 'checkbox' ? field.checked : field.valueAsNumber]));
+  const values = {};
+  for (const field of propertyFields.elements) {
+    if (field.disabled) continue;
+    if (field.type === 'checkbox') values[field.name] = field.checked;
+    else if (field.type === 'number') values[field.name] = field.valueAsNumber;
+    else values[field.name] = field.value;
+  }
   const building = readBuilding();
   const platform = selector.value === 'building' ? platformOverride : values;
   if (selector.value === 'building') Object.assign(building, values);

@@ -240,6 +240,46 @@ const { IfcFile } = await import(pathToFileURL(resolve(checkout, 'app/ifc/model.
 const readIfc = (text) => IfcFile.open(new TextEncoder().encode(text));
 const exportedIfc = readIfc(ifc);
 const equippedPlatform = { ...options.platform, canopy: true, screenDoors: true, safetyLine: true };
+for (const [layout, offset, edges, doors] of [
+  ['side', -5, [2, -7], 24],
+  ['island', 10, [2], 24],
+  ['mixed', 10, [2, -2], 36],
+]) {
+  const platform = { ...equippedPlatform, layout, trackSpacing: 5 };
+  const multi = calculateSiteStudy(civil, xml, { ...options, platform });
+  const result = multi.study;
+  assert.deepEqual(result.platform.trackOffsets, [0, offset]);
+  assert.deepEqual(result.platform.decks.map(deck => deck.edgeOffset), edges);
+  assert.equal(result.plan.tracks[1][0].y, 50 - offset);
+  assert.equal(result.clearances.length, 4);
+  assert.equal(multi.clearanceMeshes.length, 4);
+  assert.equal(new Set(multi.platformElements.map(part => part.tag)).size, multi.platformElements.length);
+  if (layout === 'mixed') {
+    const columns = result.platform.outlines.filter(item => item.layer === 'CANOPY_COLUMN');
+    const centerY = column => (column.footprint[0].y + column.footprint.at(-1).y) / 2;
+    assert.equal(centerY(columns[0]), 45);
+    assert.ok(Math.abs(centerY(columns.at(-1)) - 55.9) < 1e-8);
+  }
+  assert.equal(result.platform.outlines.filter(item => item.layer === 'PSD_DOOR').length, doors);
+  const mirrored = studySite(civil, xml, { ...options, platform: { ...platform, edgeOffset: -2 } });
+  assert.deepEqual(mirrored.platform.trackOffsets, [0, -offset]);
+  assert.deepEqual(mirrored.platform.decks.map(deck => deck.edgeOffset), edges.map(edge => -edge));
+  const model = readIfc(writeStudyIfc(civil, multi, 0, { name: layout, revision }));
+  assert.equal(model.ofType('IFCSLAB').filter(id => model.attr(id, 'Name').includes('승강장')).length, edges.length);
+  assert.equal(model.ofType('IFCDOOR').length, doors);
+  assert.equal(model.ofType('IFCCOVERING').length, doors / 12);
+  for (const [view, layer] of [['plan', 'TRACK_CENTER'], ['section', 'RAIL_LEVEL']]) {
+    const { entities } = writeStudyDxf(drawing => ({ text: drawing }), result, revision, view, 0);
+    assert.equal(entities.filter(item => item.layer === layer).length, 2);
+    assert.equal(entities.filter(item => item.layer === 'PLATFORM').length, edges.length);
+  }
+}
+assert.throws(() => studySite(civil, xml, {
+  ...options, platform: { ...equippedPlatform, layout: 'side', trackSpacing: 0 },
+}), /선로 중심 간격/);
+assert.throws(() => studySite(civil, xml, {
+  ...options, platform: { ...equippedPlatform, layout: 'island', width: 1.6 },
+}), /양측 안전선/);
 const equipped = calculateSiteStudy(civil, xml, { ...options, platform: equippedPlatform });
 const platformIfc = readIfc(writeStudyIfc(civil, equipped, 0, { name: 'Platform', revision }));
 assert.equal(platformIfc.ofType('IFCDOOR').length, 12);

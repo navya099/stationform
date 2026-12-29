@@ -133,6 +133,7 @@ svg .structure-limit { stroke: var(--road); stroke-dasharray: 4 3; }
 #property-fields legend { color: var(--focus); }
 #property-fields label { font-size: .88rem; align-self: end; }
 #property-fields input { display: block; width: 100%; margin: .25rem 0 0; }
+#property-fields label[hidden] { display: none; }
 #property-fields input[type="checkbox"] { display: inline; width: auto; margin-right: .4rem; }
 #property-fields small { grid-column: 1 / -1; color: var(--muted); }
 #property-status { color: #ffb7a7; }

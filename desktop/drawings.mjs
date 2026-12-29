@@ -17,7 +17,7 @@ function polyline(svg, points, project, className, closed = false) {
 
 export function drawPlan(svg, study, alternative) {
   svg.replaceChildren();
-  const { track, platform, plaza } = study.plan;
+  const { tracks, platforms, plaza } = study.plan;
   const { line } = study.section;
   const footprint = study.stationBuilding?.footprint ?? [];
   const road = study.accessRoad;
@@ -28,7 +28,7 @@ export function drawPlan(svg, study, alternative) {
   let maxY = minY;
   const accessPaths = study.alternatives.flatMap((option) => (option.facilities ?? []).map((item) => item.footprint));
   const boundaries = study.alternatives.map(({ gradingBoundary }) => gradingBoundary);
-  for (const path of [track, platform, plaza, line, footprint, road?.footprint ?? [], link?.footprint ?? [], ...accessPaths, ...boundaries]) {
+  for (const path of [...tracks, ...platforms, plaza, line, footprint, road?.footprint ?? [], link?.footprint ?? [], ...accessPaths, ...boundaries]) {
     for (const { x, y } of path) {
       minX = Math.min(minX, x);
       maxX = Math.max(maxX, x);
@@ -49,7 +49,7 @@ export function drawPlan(svg, study, alternative) {
     polyline(svg, road.centerline, project, 'road-centerline');
   }
   polyline(svg, alternative.gradingBoundary, project, 'grading', true);
-  polyline(svg, platform, project, 'platform', true);
+  for (const platform of platforms) polyline(svg, platform, project, 'platform', true);
   for (const item of study.platform.outlines ?? []) {
     polyline(svg, item.footprint, project, 'platform-part ' + item.layer, true);
   }
@@ -68,7 +68,7 @@ export function drawPlan(svg, study, alternative) {
     draw(svg, 'circle', { cx, cy, r: 3, class: 'mark' });
     draw(svg, 'text', { x: cx + 6, y: cy - 5 }, '출입문');
   }
-  polyline(svg, track, project, 'track');
+  for (const track of tracks) polyline(svg, track, project, 'track');
   polyline(svg, line, project, 'cut');
   for (const end of [line[0], line.at(-1)]) {
     const [x, y] = project(end);
@@ -115,10 +115,10 @@ export function drawSection(svg, study, alternative) {
   const platform = study.platform.section;
   const building = study.stationBuilding?.section ?? [];
   const railLevel = study.station.railLevel;
-  const platformEnds = [
-    { o: platform.edgeOffset, z: platform.level },
-    { o: platform.outerOffset, z: platform.level },
-  ];
+  const platformEnds = study.platform.decks.map(({ edgeOffset, outerOffset }) => [
+    { o: edgeOffset, z: platform.level }, { o: outerOffset, z: platform.level },
+  ]);
+  const centers = study.platform.trackOffsets.map((o) => ({ o, z: railLevel }));
   let minO = 0;
   let maxO = 0;
   let minZ = railLevel;
@@ -126,7 +126,7 @@ export function drawSection(svg, study, alternative) {
   const parts = (study.platform.outlines ?? []).filter((item) => item.section);
   const limits = study.clearances ?? [];
   const allPlanned = study.alternatives.flatMap(({ plannedSection }) => plannedSection);
-  for (const run of [...ground, ...allPlanned, platformEnds, building, ...limits.map((limit) => limit.section), ...parts.map((item) => item.section)]) {
+  for (const run of [...ground, ...allPlanned, ...platformEnds, centers, building, ...limits.map((limit) => limit.section), ...parts.map((item) => item.section)]) {
     for (const { o, z } of run) {
       minO = Math.min(minO, o);
       maxO = Math.max(maxO, o);
@@ -151,11 +151,13 @@ export function drawSection(svg, study, alternative) {
   for (const run of planned) polyline(svg, run, project, 'planned');
   if (building.length) polyline(svg, building, project, 'station-building', true);
   for (const limit of limits) polyline(svg, limit.section, project, limit.kind + '-limit', true);
-  polyline(svg, platformEnds, project, 'platform-line');
+  for (const ends of platformEnds) polyline(svg, ends, project, 'platform-line');
   for (const item of parts) polyline(svg, item.section, project, 'platform-part ' + item.layer, true);
-  const [cx, cy] = project({ o: 0, z: railLevel });
-  draw(svg, 'circle', { cx, cy, r: 4, class: 'mark' });
+  for (const [index, center] of centers.entries()) {
+    const [cx, cy] = project(center);
+    draw(svg, 'circle', { cx, cy, r: 4, class: 'mark' });
+    draw(svg, 'text', { x: cx, y: 224, 'text-anchor': 'middle' }, centers.length === 1 ? '선로 중심' : String(index + 1));
+  }
   draw(svg, 'text', { x: 70, y: 224 }, `${minO.toFixed(1)} m`);
-  draw(svg, 'text', { x: cx, y: 224, 'text-anchor': 'middle' }, '선로 중심');
   draw(svg, 'text', { x: 650, y: 224, 'text-anchor': 'end' }, `+${maxO.toFixed(1)} m`);
 }

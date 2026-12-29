@@ -117,7 +117,7 @@ export function createViewer() {
     render();
   };
 
-  function show({ terrain, elements, track }, study, selected) {
+  function show({ terrain, elements, tracks }, study, selected) {
     model.traverse((item) => {
       item.geometry?.dispose();
       item.material?.dispose();
@@ -158,7 +158,8 @@ export function createViewer() {
     mesh(terrain, 0x59796e, 'terrain');
     for (const { tag, body, layer } of elements) {
       const opacity = layer === 'CANOPY' || layer === 'PSD_PANEL' ? 0.48 : 1;
-      mesh(body, colors[layer ?? tag], tag, tag.endsWith('-limit') ? 0.24 : opacity);
+      const name = tag === 'station-platform-2' ? 'station-platform' : tag;
+      mesh(body, colors[layer ?? name.replace(/^second-/, '')], name, tag.endsWith('-limit') ? 0.24 : opacity);
     }
     limitsToggle.disabled = !elements.some(({ tag }) => tag.endsWith('-limit'));
     const shape = (points) => new T.Shape(points.map((p) => new T.Vector2(p.x - x, p.y - y)));
@@ -179,10 +180,12 @@ export function createViewer() {
       geometry.translate(0, 0, body.z0 - railLevel);
       add(geometry, memberColors[cls], tag, tag === 'roof' ? 0.26 : cls === 'IfcWindow' ? 0.45 : 1, true);
     }
-    const line = new T.Line(new T.BufferGeometry().setFromPoints(track.map(local)),
-      new T.LineBasicMaterial({ color: 0xffffff }));
-    model.add(line);
-    bounds.expandByObject(line);
+    for (const track of tracks) {
+      const line = new T.Line(new T.BufferGeometry().setFromPoints(track.map(local)),
+        new T.LineBasicMaterial({ color: 0xffffff }));
+      model.add(line);
+      bounds.expandByObject(line);
+    }
     bounds.getCenter(model.position).negate();
     radius = Math.max(1, bounds.getSize(new T.Vector3()).length() * 0.55);
     if (study !== previousStudy) reset();

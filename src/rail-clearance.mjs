@@ -4,8 +4,8 @@ function clearanceStatus(gap) {
   return Math.abs(gap) < 1e-8 ? '접촉' : gap < 0 ? '간섭' : '이격';
 }
 
-// Both envelopes and the station mass are centred on the reference track.
-export function railClearances(input, railLevel, building) {
+// Offsets are measured from the reference alignment.
+export function railClearances(input, railLevel, building, offset = 0, index = 0) {
   if (input == null) return undefined;
   const limits = [
     ['vehicle', '차량한계'],
@@ -22,7 +22,9 @@ export function railClearances(input, railLevel, building) {
       { o: -width / 2, z: bottom }, { o: width / 2, z: bottom },
       { o: width / 2, z: top }, { o: -width / 2, z: top },
     ];
-    const limit = { kind, label, width, height, belowRail, section };
+    for (const point of section) point.o += offset;
+    const limit = { kind, label: index ? `2번선 ${label}` : label, width, height, belowRail, section, offset };
+    if (building && Math.abs(offset) > (building.width + width) / 2) return limit;
     if (!building) return limit;
     const gap = Math.max(building.floorLevel - top, bottom - building.roofLevel);
     const status = clearanceStatus(gap);
@@ -80,8 +82,8 @@ export function sweepLimits(limits, building, alignment, profile, station, offse
     const sweep = rectangularSweep();
     let worst;
     for (const { sta, point, level } of samples) {
-      const left = offsetPoint(point, -limit.width / 2);
-      const right = offsetPoint(point, limit.width / 2);
+      const left = offsetPoint(point, limit.offset - limit.width / 2);
+      const right = offsetPoint(point, limit.offset + limit.width / 2);
       const bottom = level - limit.belowRail;
       const top = level + limit.height;
       sweep.append(left, right, bottom, top);
@@ -89,8 +91,8 @@ export function sweepLimits(limits, building, alignment, profile, station, offse
       const gap = Math.max(building.floorLevel - top, bottom - building.roofLevel);
       if (!worst || gap < worst.gap) worst = { station: sta, gap };
     }
-    limit.worst = { ...worst, status: clearanceStatus(worst.gap) };
-    return { tag: limit.kind + '-limit', cls: 'IfcVirtualElement', predefined: 'CLEARANCE',
+    if (worst) limit.worst = { ...worst, status: clearanceStatus(worst.gap) };
+    return { tag: (limit.offset ? 'second-' : '') + limit.kind + '-limit', cls: 'IfcVirtualElement', predefined: 'CLEARANCE',
       name: limit.label, body: sweep.finish() };
   });
 }

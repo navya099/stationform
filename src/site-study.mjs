@@ -1,3 +1,4 @@
+import { platformLayout } from './platform-layout.mjs';
 import { platformFamilies } from './platform-families.mjs';
 import { verticalAccess } from './vertical-access.mjs';
 import { buildStationFrame } from './station-frame.mjs';
@@ -80,7 +81,9 @@ export function calculateSiteStudy(civil, xml, options, dem, surfaceFile) {
   const stationBuilding = buildStationMass(
     options.stationBuilding, reference, railLevel, station, range, section, ground.elevationAt(x, y),
   );
-  const clearances = railClearances(options.clearances, railLevel, stationBuilding);
+  const layout = platformLayout(platform);
+  const clearances = options.clearances == null ? undefined : layout.trackOffsets.flatMap((offset, index) =>
+    railClearances(options.clearances, railLevel, stationBuilding, offset, index));
   const clearanceMeshes = sweepLimits(clearances, stationBuilding, alignment, profile, station, offsetPoint);
   const spaceLayout = layOutStationSpaces(stationBuilding, options.spaceProgram);
   const accessRoad = buildAccessRoad(civil, options.accessRoad, plaza.boundary, ground);
@@ -89,21 +92,41 @@ export function calculateSiteStudy(civil, xml, options, dem, surfaceFile) {
   const cutSection = (surface) => civil.cutSection(surface, line, { origin: section.left }).runs;
   const groundSection = cutSection(ground);
   if (!groundSection.length) throw new Error('지정 횡단면이 현황 지표면과 만나지 않습니다.');
-  const outerOffset = platform.edgeOffset + Math.sign(platform.edgeOffset) * platform.width;
-  const families = platformFamilies(platform, alignment, profile, station, offsetPoint);
-  const segmentCount = families.elements.length ? Math.ceil(platform.end - platform.start)
+  const elements = [];
+  const outlines = [];
+  function addFamilies(deck, index, reverse = false) {
+    const edgeOffset = reverse ? deck.outerOffset : deck.edgeOffset;
+    const input = { ...platform, edgeOffset, island: deck.island };
+    if (reverse) input.canopy = false;
+    const result = platformFamilies(input, alignment, profile, station, offsetPoint, reverse);
+    for (const element of result.elements) {
+      if (index || reverse) element.tag += `-deck-${index + 1}${reverse ? '-far' : ''}`;
+      elements.push(element);
+    }
+    outlines.push(...result.outlines);
+  }
+  for (const [index, deck] of layout.decks.entries()) {
+    addFamilies(deck, index);
+    if (deck.island) addFamilies(deck, index, true);
+  }
+  const segmentCount = elements.length ? Math.ceil(platform.end - platform.start)
     : Math.min(200, Math.ceil((platform.end - platform.start) / 5));
-  const planPoints = Array.from({ length: segmentCount + 1 }, (_, index) => {
+  const samples = Array.from({ length: segmentCount + 1 }, (_, index) => {
     const distance = platform.start + (platform.end - platform.start) * index / segmentCount;
-    const height = profile.elevationAt(distance) + platform.heightAboveRail;
-    const point = alignment.pointAt(distance);
-    return {
-      point,
-      near: { ...offsetPoint(point, platform.edgeOffset), z: height },
-      far: { ...offsetPoint(point, outerOffset), z: height },
-    };
+    return { point: alignment.pointAt(distance), z: profile.elevationAt(distance) };
   });
+  const tracks = layout.trackOffsets.map((offset) => samples.map(({ point, z }) => ({
+    ...offsetPoint(point, offset), z,
+  })));
+  const decks = layout.decks.map(({ edgeOffset, outerOffset }) => samples.map(({ point, z }) => ({
+    point,
+    near: { ...offsetPoint(point, edgeOffset), z: z + platform.heightAboveRail },
+    far: { ...offsetPoint(point, outerOffset), z: z + platform.heightAboveRail },
+  })));
   const xy = ({ x, y }) => ({ x, y });
+  const platforms = decks.map((deck) => [
+    ...deck.map(({ near }) => xy(near)), ...deck.map(({ far }) => xy(far)).reverse(),
+  ]);
   const proposedSurfaces = [];
 
   const study = {
@@ -118,19 +141,19 @@ export function calculateSiteStudy(civil, xml, options, dem, surfaceFile) {
     ...(accessRoad && { accessRoad }),
     ...(pedestrianLink && { pedestrianLink }),
     plan: {
-      track: planPoints.map(({ point }) => xy(point)),
-      platform: [
-        ...planPoints.map(({ near }) => xy(near)),
-        ...planPoints.map(({ far }) => xy(far)).reverse(),
-      ],
+      track: tracks[0].map(xy),
+      platform: platforms[0],
+      tracks: tracks.map((path) => path.map(xy)),
+      platforms,
       plaza: plaza.boundary,
     },
     platform: {
       ...platform,
-      outlines: families.outlines,
+      ...layout,
+      outlines,
       section: {
         edgeOffset: platform.edgeOffset,
-        outerOffset,
+        outerOffset: layout.decks[0].outerOffset,
         level: railLevel + platform.heightAboveRail,
       },
     },
@@ -167,7 +190,7 @@ export function calculateSiteStudy(civil, xml, options, dem, surfaceFile) {
     }),
   };
   const sourceCrs = project.coordinateSystem ?? external?.coordinateSystem ?? (dem?.epsgCode ? { epsgCode: dem.epsgCode } : undefined);
-  return { study, platformElements: families.elements, clearanceMeshes, proposedSurfaces, platformDeck: planPoints, sourceCrs };
+  return { study, platformElements: elements, clearanceMeshes, proposedSurfaces, tracks, decks, platformDeck: decks[0], sourceCrs };
 }
 
 export function readLandXmlSurface(civil, file, alignmentCrs, index = 0) {
