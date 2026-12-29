@@ -299,6 +299,45 @@ assert.match(writeStudyDxf(civil.writeDxf, equipped.study, revision, 'plan', 0),
 assert.match(writeStudyDxf(civil.writeDxf, equipped.study, revision, 'section', 0), /SAFETY_LINE/);
 const accessStudy = (plazaAccess, stationAccess, link = underpassOptions.pedestrianLink) =>
   calculateSiteStudy(civil, xml, { ...options, pedestrianLink: { ...link, plazaAccess, stationAccess } });
+const transfers = { ...options.platform, layout: 'mixed', stairs: true, escalator: true, lift: true };
+for (const [source, building] of [
+  [xml, options.stationBuilding],
+  [xml, { ...dimensions, type: 'under-track', roofBelowRail: 1 }],
+  [highTrackXml, elevatedOptions.stationBuilding],
+]) {
+  const connection = calculateSiteStudy(civil, source, {
+    ...options, stationBuilding: building, pedestrianLink: undefined, platform: transfers,
+  });
+  const { platform, stationBuilding } = connection.study;
+  const { facilities } = platform;
+  assert.equal(facilities.length, 6);
+  assert.equal(new Set(facilities.map(item => item.side)).size, 6);
+  for (const item of facilities) {
+    assert.equal(item.startLevel, stationBuilding.floorLevel);
+    assert.equal(item.endLevel > item.startLevel, stationBuilding.type !== 'over-track');
+    const x = item.type === 'lift' ? 42 : item.footprint[2].x;
+    const landing = Math.max(20, Math.min(80, x));
+    assert.ok(Math.abs(item.endLevel - (platform.section.level + (landing - 50) * 0.02)) < 1e-6);
+    assert.ok(item.footprint[0].x >= 38 && item.footprint[0].x <= 46);
+    if (item.type === 'stairs') assert.ok(Math.abs(item.endLevel - item.startLevel) / item.steps <= 0.170001);
+    if (item.type === 'escalator') assert.ok(Math.abs(item.run - Math.abs(item.endLevel - item.startLevel) * Math.sqrt(3)) < 1e-6);
+    if (stationBuilding.type !== 'elevated') assert.equal(item.outside, false);
+  }
+  const file = readIfc(writeStudyIfc(civil, connection, 0, { name: 'Platform transfers', revision }));
+  assert.equal(file.ofType('IFCSTAIRFLIGHT').length, 2);
+  assert.equal(file.ofType('IFCTRANSPORTELEMENT').length, 4);
+  for (const view of ['plan', 'building-plan']) {
+    const drawing = writeStudyDxf(input => ({ text: input }), connection.study, revision, view, 0);
+    assert.equal(drawing.entities.filter(item => item.layer === 'VERTICAL_ACCESS').length, 6);
+  }
+  assert.match(writeEarthworkCsv(connection.study, revision), /2번 승강장 엘리베이터/);
+}
+assert.equal(study.platform.facilities.length, 0);
+assert.throws(() => studySite(civil, xml, { ...options, platform: { ...transfers, lift: 1 } }), /엘리베이터/);
+const shortDeck = studySite(civil, xml, {
+  ...options, spaceProgram: [], platform: { ...transfers, layout: 'island', start: 1046, end: 1054 },
+});
+assert.deepEqual(shortDeck.platform.facilities.map(item => item.outside), [true, true, false]);
 const stairsAndLift = accessStudy('stairs', 'lift');
 const [stairs, lift] = stairsAndLift.study.alternatives[1].facilities;
 assert.equal(stairs.steps, 18);

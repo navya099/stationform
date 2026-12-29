@@ -5,8 +5,6 @@ const colors = {
   PSD_DOOR: 0x32a7cb, PSD_PANEL: 0x9ad9dd,
   'station-platform': 0x79b9ff,
   'access-road': 0xdbbd87,
-  'vertical-plaza': 0xffb754,
-  'vertical-station': 0xffb754,
   'pedestrian-link': 0x8ed9ea,
   'vehicle-limit': 0x46e4df,
   'structure-limit': 0xffb754,
@@ -159,7 +157,7 @@ export function createViewer() {
     for (const { tag, body, layer } of elements) {
       const opacity = layer === 'CANOPY' || layer === 'PSD_PANEL' ? 0.48 : 1;
       const name = tag === 'station-platform-2' ? 'station-platform' : tag;
-      mesh(body, colors[layer ?? name.replace(/^second-/, '')], name, tag.endsWith('-limit') ? 0.24 : opacity);
+      mesh(body, name.startsWith('vertical-') ? 0xffb754 : colors[layer ?? name.replace(/^second-/, '')], name, tag.endsWith('-limit') ? 0.24 : opacity);
     }
     limitsToggle.disabled = !elements.some(({ tag }) => tag.endsWith('-limit'));
     const shape = (points) => new T.Shape(points.map((p) => new T.Vector2(p.x - x, p.y - y)));

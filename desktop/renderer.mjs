@@ -1,6 +1,6 @@
 import { layouts } from '../src/platform-layout.mjs';
 import { familyLabels } from '../src/platform-families.mjs';
-import { accessTypes, accessSummary } from '../src/vertical-access.mjs';
+import { accessTypes, accessSummary, platformAccessTypes } from '../src/vertical-access.mjs';
 import { frameFields, frameGrid } from '../src/station-frame.mjs';
 import { updateScene } from './scene.mjs';
 import { drawBuildingPlan, drawPlan, drawSection } from './drawings.mjs';
@@ -449,7 +449,8 @@ function showProperties() {
     };
     layout.onchange = updateSpacing;
     updateSpacing();
-    for (const [name, title] of Object.entries(familyLabels)) {
+    const accessLabels = platformAccessTypes.map(type => [type, '역사 연결 ' + accessTypes.get(type)]);
+    for (const [name, title] of [...Object.entries(familyLabels), ...accessLabels]) {
       const label = document.createElement('label');
       const input = document.createElement('input');
       Object.assign(input, { type: 'checkbox', name, checked: object[name] === true });
@@ -463,6 +464,15 @@ function showProperties() {
       note.textContent += ` · 적용 선로 간격 ${format.format(Math.abs(object.trackOffsets[1]))} m`;
     }
     propertyFields.append(note);
+    for (const item of object.facilities) {
+      const row = document.createElement('small');
+      row.textContent = accessSummary(item);
+      row.toggleAttribute('data-warning', item.outside || item.narrow || item.columnConflict);
+      propertyFields.append(row);
+    }
+    if (platformAccessTypes.some(type => object[type]) && !object.facilities.length) {
+      note.textContent += study.stationBuilding ? ' · 접속 표고차 없음' : ' · 연결할 역사 본체가 없습니다.';
+    }
   }
 }
 

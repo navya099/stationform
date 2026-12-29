@@ -55,7 +55,7 @@ export function sceneElements(calculation, selected) {
   }));
   return [
     ...platforms, ...calculation.platformElements, ...roadElement, ...linkElement,
-    ...(alternative.facilities ?? []).map(accessElement), ...calculation.clearanceMeshes,
+    ...study.platform.facilities.map(accessElement), ...(alternative.facilities ?? []).map(accessElement), ...calculation.clearanceMeshes,
   ];
 }
 

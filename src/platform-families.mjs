@@ -6,6 +6,10 @@ export const familyLabels = {
   screenDoors: '스크린도어',
 };
 
+export function canopyRow(width, island) {
+  return island ? width / 2 : width * 0.65;
+}
+
 export function platformFamilies(platform, alignment, profile, station, offsetPoint, reverse = false) {
   const { start, end, edgeOffset, width, heightAboveRail } = platform;
   const length = end - start;
@@ -59,7 +63,7 @@ export function platformFamilies(platform, alignment, profile, station, offsetPo
   if (platform.canopy) {
     add('CANOPY', 'IfcRoof', '승강장 지붕', start, end, 0.3, width - 0.3, 3.5, 0.2);
     const bays = Math.ceil(length / 8);
-    const row = platform.island ? width / 2 : width * 0.65;
+    const row = canopyRow(width, platform.island);
     for (let i = 0; i < bays; i++) {
       const center = start + length * (i + 0.5) / bays;
       add('CANOPY_COLUMN', 'IfcColumn', `캐노피 기둥 ${i + 1}`, center - 0.2, center + 0.2,

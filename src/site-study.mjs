@@ -1,6 +1,6 @@
 import { platformLayout } from './platform-layout.mjs';
 import { platformFamilies } from './platform-families.mjs';
-import { verticalAccess } from './vertical-access.mjs';
+import { platformAccess, verticalAccess } from './vertical-access.mjs';
 import { buildStationFrame } from './station-frame.mjs';
 import { railClearances, sweepLimits } from './rail-clearance.mjs';
 import { layOutStationSpaces } from './station-spaces.mjs';
@@ -151,6 +151,7 @@ export function calculateSiteStudy(civil, xml, options, dem, surfaceFile) {
       ...platform,
       ...layout,
       outlines,
+      facilities: platformAccess(civil, platform, layout, platforms, stationBuilding, spaceLayout, reference, station, profile),
       section: {
         edgeOffset: platform.edgeOffset,
         outerOffset: layout.decks[0].outerOffset,

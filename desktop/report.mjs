@@ -23,6 +23,7 @@ async function render() {
     ['선택 대안', alternative.name], ['LandXML', source],
     ['현황 지표면', study.terrain.name], ['지표면 형식', study.terrain.kind === 'dem' ? 'DEM' : 'LandXML TIN'],
   ];
+  for (const item of study.platform.facilities) overview.push(['승강장 연결', accessSummary(item)]);
   const building = study.stationBuilding;
   if (building) {
     overview.push(

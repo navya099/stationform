@@ -136,7 +136,7 @@ function openWindow(engine) {
       updated.platform = { ...options.platform, start, end, width, edgeOffset, heightAboveRail };
       if (platform.layout !== undefined) updated.platform.layout = platform.layout;
       if (platform.trackSpacing !== undefined) updated.platform.trackSpacing = platform.trackSpacing;
-      for (const key of ['canopy', 'safetyLine', 'screenDoors']) {
+      for (const key of ['canopy', 'safetyLine', 'screenDoors', 'stairs', 'escalator', 'lift']) {
         if (typeof platform[key] === 'boolean') updated.platform[key] = platform[key];
       }
     }

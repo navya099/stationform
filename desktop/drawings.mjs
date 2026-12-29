@@ -28,7 +28,7 @@ export function drawPlan(svg, study, alternative) {
   let maxY = minY;
   const accessPaths = study.alternatives.flatMap((option) => (option.facilities ?? []).map((item) => item.footprint));
   const boundaries = study.alternatives.map(({ gradingBoundary }) => gradingBoundary);
-  for (const path of [...tracks, ...platforms, plaza, line, footprint, road?.footprint ?? [], link?.footprint ?? [], ...accessPaths, ...boundaries]) {
+  for (const path of [...tracks, ...platforms, plaza, line, footprint, road?.footprint ?? [], link?.footprint ?? [], ...accessPaths, ...study.platform.facilities.map(item => item.footprint), ...boundaries]) {
     for (const { x, y } of path) {
       minX = Math.min(minX, x);
       maxX = Math.max(maxX, x);
@@ -57,7 +57,7 @@ export function drawPlan(svg, study, alternative) {
   if (link) {
     polyline(svg, link.footprint, project, link.type === 'underpass' ? 'pedestrian-link pedestrian-underpass' : 'pedestrian-link', true);
   }
-  for (const item of alternative.facilities ?? []) {
+  for (const item of [...study.platform.facilities, ...(alternative.facilities ?? [])]) {
     polyline(svg, item.footprint, project, 'cut', true);
     const [x, y] = project(item.footprint[2]);
     draw(svg, 'text', { x, y: y - 4 }, item.name);

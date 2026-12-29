@@ -55,6 +55,10 @@ export function writeEarthworkCsv(study, revision) {
       return item ? accessSummary(item) : '';
     }),
   ]);
+  if (study.platform.facilities.length) {
+    headers.push('승강장 수직 이동');
+    for (const row of rows) row.push(study.platform.facilities.map(accessSummary).join(' / '));
+  }
   return csvTable(headers, rows);
 }
 
@@ -107,7 +111,7 @@ function planEntities(study, alternative) {
       label(study.pedestrianLink.entrance.point.x, study.pedestrianLink.entrance.point.y,
         '출입문 ' + study.pedestrianLink.entrance.id),
     ] : []),
-    ...(alternative.facilities ?? []).flatMap((item) => [
+    ...[...study.platform.facilities, ...(alternative.facilities ?? [])].flatMap((item) => [
       polyline('VERTICAL_ACCESS', item.footprint, true),
       label(item.footprint[2].x, item.footprint[2].y, item.name),
     ]),
@@ -141,7 +145,7 @@ function sectionEntities(study, alternative) {
   ];
 }
 
-function buildingDrawing(building, view, layout, members) {
+function buildingDrawing(building, view, layout, members, facilities) {
   if (!building) throw new Error('역사 본체를 배치한 뒤 건축 도면을 저장하세요.');
   const { footprint, length, width, height, floorLevel, roofLevel } = building;
   const metres = (value) => value.toFixed(2) + ' m';
@@ -157,6 +161,10 @@ function buildingDrawing(building, view, layout, members) {
       anchor: { x: minX, y: maxY + 4 },
       entities: [
         polyline('STATION_BUILDING', footprint, true),
+        ...facilities.flatMap(item => [
+          polyline('VERTICAL_ACCESS', item.footprint, true),
+          label(item.footprint[0].x, item.footprint[0].y, item.name),
+        ]),
         ...walls.map(({ cls, body }) => polyline(wallLayers[cls], body.pts, true)),
         ...(layout?.spaces ?? []).flatMap(({ name, area, footprint: outline, center }) => [
           polyline('STATION_SPACE', outline, true),
@@ -204,7 +212,7 @@ export function writeStudyDxf(writeDxf, study, revision, view, selected) {
       break;
     case 'building-plan':
     case 'building-elevations':
-      drawing = buildingDrawing(study.stationBuilding, view, study.spaceLayout, study.members);
+      drawing = buildingDrawing(study.stationBuilding, view, study.spaceLayout, study.members, study.platform.facilities);
       break;
     default:
       throw new Error('지원하지 않는 DXF 도면입니다.');
