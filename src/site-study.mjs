@@ -1,3 +1,4 @@
+import { platformFamilies } from './platform-families.mjs';
 import { verticalAccess } from './vertical-access.mjs';
 import { buildStationFrame } from './station-frame.mjs';
 import { railClearances, sweepLimits } from './rail-clearance.mjs';
@@ -89,7 +90,9 @@ export function calculateSiteStudy(civil, xml, options, dem, surfaceFile) {
   const groundSection = cutSection(ground);
   if (!groundSection.length) throw new Error('지정 횡단면이 현황 지표면과 만나지 않습니다.');
   const outerOffset = platform.edgeOffset + Math.sign(platform.edgeOffset) * platform.width;
-  const segmentCount = Math.min(200, Math.ceil((platform.end - platform.start) / 5));
+  const families = platformFamilies(platform, alignment, profile, station, offsetPoint);
+  const segmentCount = families.elements.length ? Math.ceil(platform.end - platform.start)
+    : Math.min(200, Math.ceil((platform.end - platform.start) / 5));
   const planPoints = Array.from({ length: segmentCount + 1 }, (_, index) => {
     const distance = platform.start + (platform.end - platform.start) * index / segmentCount;
     const height = profile.elevationAt(distance) + platform.heightAboveRail;
@@ -124,6 +127,7 @@ export function calculateSiteStudy(civil, xml, options, dem, surfaceFile) {
     },
     platform: {
       ...platform,
+      outlines: families.outlines,
       section: {
         edgeOffset: platform.edgeOffset,
         outerOffset,
@@ -163,7 +167,7 @@ export function calculateSiteStudy(civil, xml, options, dem, surfaceFile) {
     }),
   };
   const sourceCrs = project.coordinateSystem ?? external?.coordinateSystem ?? (dem?.epsgCode ? { epsgCode: dem.epsgCode } : undefined);
-  return { study, clearanceMeshes, proposedSurfaces, platformDeck: planPoints, sourceCrs };
+  return { study, platformElements: families.elements, clearanceMeshes, proposedSurfaces, platformDeck: planPoints, sourceCrs };
 }
 
 export function readLandXmlSurface(civil, file, alignmentCrs, index = 0) {

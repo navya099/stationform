@@ -133,4 +133,12 @@ svg .structure-limit { stroke: var(--road); stroke-dasharray: 4 3; }
 #property-fields legend { color: var(--focus); }
 #property-fields label { font-size: .88rem; align-self: end; }
 #property-fields input { display: block; width: 100%; margin: .25rem 0 0; }
+#property-fields input[type="checkbox"] { display: inline; width: auto; margin-right: .4rem; }
+#property-fields small { grid-column: 1 / -1; color: var(--muted); }
 #property-status { color: #ffb7a7; }
+
+svg .platform-part { stroke: var(--platform); stroke-width: 1; fill: none; }
+svg .SAFETY_LINE { stroke: #e4ae12; }
+svg .PSD_DOOR { stroke: #14b598; }
+svg .PSD_PANEL { stroke: #6ca0ad; }
+svg .CANOPY { stroke-dasharray: 5 3; }

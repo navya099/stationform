@@ -134,6 +134,9 @@ function openWindow(engine) {
     if (platform) {
       const { start, end, width, edgeOffset, heightAboveRail } = platform;
       updated.platform = { ...options.platform, start, end, width, edgeOffset, heightAboveRail };
+      for (const key of ['canopy', 'safetyLine', 'screenDoors']) {
+        if (typeof platform[key] === 'boolean') updated.platform[key] = platform[key];
+      }
     }
     return updated;
   };

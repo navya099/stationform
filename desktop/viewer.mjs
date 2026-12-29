@@ -1,6 +1,8 @@
 import * as T from '../node_modules/three/build/three.module.js';
 
 const colors = {
+  CANOPY: 0x93b1d4, CANOPY_COLUMN: 0xc7dcf3, SAFETY_LINE: 0xffdc32,
+  PSD_DOOR: 0x32a7cb, PSD_PANEL: 0x9ad9dd,
   'station-platform': 0x79b9ff,
   'access-road': 0xdbbd87,
   'vertical-plaza': 0xffb754,
@@ -154,8 +156,9 @@ export function createViewer() {
       add(geometry, color, name, opacity);
     }
     mesh(terrain, 0x59796e, 'terrain');
-    for (const { tag, body } of elements) {
-      mesh(body, colors[tag], tag, tag.endsWith('-limit') ? 0.24 : 1);
+    for (const { tag, body, layer } of elements) {
+      const opacity = layer === 'CANOPY' || layer === 'PSD_PANEL' ? 0.48 : 1;
+      mesh(body, colors[layer ?? tag], tag, tag.endsWith('-limit') ? 0.24 : opacity);
     }
     limitsToggle.disabled = !elements.some(({ tag }) => tag.endsWith('-limit'));
     const shape = (points) => new T.Shape(points.map((p) => new T.Vector2(p.x - x, p.y - y)));

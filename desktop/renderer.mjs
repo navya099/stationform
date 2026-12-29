@@ -1,3 +1,4 @@
+import { familyLabels } from '../src/platform-families.mjs';
 import { accessTypes, accessSummary } from '../src/vertical-access.mjs';
 import { frameFields, frameGrid } from '../src/station-frame.mjs';
 import { updateScene } from './scene.mjs';
@@ -428,13 +429,26 @@ function showProperties() {
     label.append(input);
     propertyFields.append(label);
   }
+  if (!building) {
+    for (const [name, title] of Object.entries(familyLabels)) {
+      const label = document.createElement('label');
+      const input = document.createElement('input');
+      Object.assign(input, { type: 'checkbox', name, checked: object[name] === true });
+      label.append(input, title);
+      propertyFields.append(label);
+    }
+    const note = document.createElement('small');
+    const count = (layer) => object.outlines.filter((item) => item.layer === layer).length;
+    note.textContent = `기둥 ${count('CANOPY_COLUMN')}개 (최대 8 m 간격) · 스크린도어 ${count('PSD_DOOR')}개 (약 5 m 균등 배치)`;
+    propertyFields.append(note);
+  }
 }
 
 selector.addEventListener('change', showProperties);
 properties.addEventListener('submit', (event) => {
   event.preventDefault();
   if (!propertyFields.elements.length) return;
-  const values = Object.fromEntries([...propertyFields.elements].map((field) => [field.name, field.valueAsNumber]));
+  const values = Object.fromEntries([...propertyFields.elements].map((field) => [field.name, field.type === 'checkbox' ? field.checked : field.valueAsNumber]));
   const building = readBuilding();
   const platform = selector.value === 'building' ? platformOverride : values;
   if (selector.value === 'building') Object.assign(building, values);

@@ -60,3 +60,9 @@ svg .mark { fill: var(--cut); }
 .pedestrian-key { --key: var(--pedestrian); }
 .grading-key { --key: var(--grading); }
 .cut-key { --key: var(--cut); }
+
+svg .platform-part { stroke: var(--platform); stroke-width: 1; fill: none; }
+svg .SAFETY_LINE { stroke: #e4ae12; }
+svg .PSD_DOOR { stroke: #14b598; }
+svg .PSD_PANEL { stroke: #6ca0ad; }
+svg .CANOPY { stroke-dasharray: 5 3; }

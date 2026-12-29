@@ -52,7 +52,7 @@ export function sceneElements(calculation, selected) {
       name: '승강장 개념 표면',
       objectType: 'Concept platform deck',
       body: platformMesh(platformDeck, study.platform.edgeOffset),
-    }, ...roadElement, ...linkElement, ...(alternative.facilities ?? []).map(accessElement), ...(calculation.clearanceMeshes ?? [])];
+    }, ...(calculation.platformElements ?? []), ...roadElement, ...linkElement, ...(alternative.facilities ?? []).map(accessElement), ...(calculation.clearanceMeshes ?? [])];
 }
 
 export function writeStudyIfc({ writeCivilIfc, guid, formatString, formatReal }, calculation, selected, { name, revision }) {

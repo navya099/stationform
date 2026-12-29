@@ -50,6 +50,9 @@ export function drawPlan(svg, study, alternative) {
   }
   polyline(svg, alternative.gradingBoundary, project, 'grading', true);
   polyline(svg, platform, project, 'platform', true);
+  for (const item of study.platform.outlines ?? []) {
+    polyline(svg, item.footprint, project, 'platform-part ' + item.layer, true);
+  }
   if (footprint.length) polyline(svg, footprint, project, 'station-building', true);
   if (link) {
     polyline(svg, link.footprint, project, link.type === 'underpass' ? 'pedestrian-link pedestrian-underpass' : 'pedestrian-link', true);
@@ -120,9 +123,10 @@ export function drawSection(svg, study, alternative) {
   let maxO = 0;
   let minZ = railLevel;
   let maxZ = railLevel;
+  const parts = (study.platform.outlines ?? []).filter((item) => item.section);
   const limits = study.clearances ?? [];
   const allPlanned = study.alternatives.flatMap(({ plannedSection }) => plannedSection);
-  for (const run of [...ground, ...allPlanned, platformEnds, building, ...limits.map((limit) => limit.section)]) {
+  for (const run of [...ground, ...allPlanned, platformEnds, building, ...limits.map((limit) => limit.section), ...parts.map((item) => item.section)]) {
     for (const { o, z } of run) {
       minO = Math.min(minO, o);
       maxO = Math.max(maxO, o);
@@ -148,6 +152,7 @@ export function drawSection(svg, study, alternative) {
   if (building.length) polyline(svg, building, project, 'station-building', true);
   for (const limit of limits) polyline(svg, limit.section, project, limit.kind + '-limit', true);
   polyline(svg, platformEnds, project, 'platform-line');
+  for (const item of parts) polyline(svg, item.section, project, 'platform-part ' + item.layer, true);
   const [cx, cy] = project({ o: 0, z: railLevel });
   draw(svg, 'circle', { cx, cy, r: 4, class: 'mark' });
   draw(svg, 'text', { x: 70, y: 224 }, `${minO.toFixed(1)} m`);

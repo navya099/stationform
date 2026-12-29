@@ -1,3 +1,5 @@
+import { rectangularSweep } from './rectangular-sweep.mjs';
+
 function clearanceStatus(gap) {
   return Math.abs(gap) < 1e-8 ? '접촉' : gap < 0 ? '간섭' : '이격';
 }
@@ -75,32 +77,20 @@ export function sweepLimits(limits, building, alignment, profile, station, offse
     sta, point: alignment.pointAt(sta), level: profile.elevationAt(sta),
   }));
   return limits.map((limit) => {
-    const positions = [];
-    const indices = [0, 1, 2, 0, 2, 3];
+    const sweep = rectangularSweep();
     let worst;
     for (const { sta, point, level } of samples) {
       const left = offsetPoint(point, -limit.width / 2);
       const right = offsetPoint(point, limit.width / 2);
       const bottom = level - limit.belowRail;
       const top = level + limit.height;
-      const base = positions.length / 3;
-      positions.push(left.x, left.y, bottom, right.x, right.y, bottom,
-        right.x, right.y, top, left.x, left.y, top);
-      if (base) {
-        for (let i = 0; i < 4; i++) {
-          const a = base + i;
-          const b = base + (i + 1) % 4;
-          indices.push(a - 4, a, b, a - 4, b, b - 4);
-        }
-      }
+      sweep.append(left, right, bottom, top);
       if (!intersectsPlan(left, right, building, reference)) continue;
       const gap = Math.max(building.floorLevel - top, bottom - building.roofLevel);
       if (!worst || gap < worst.gap) worst = { station: sta, gap };
     }
-    const last = positions.length / 3 - 4;
-    indices.push(last, last + 2, last + 1, last, last + 3, last + 2);
     limit.worst = { ...worst, status: clearanceStatus(worst.gap) };
     return { tag: limit.kind + '-limit', cls: 'IfcVirtualElement', predefined: 'CLEARANCE',
-      name: limit.label, body: { kind: 'mesh', positions, indices } };
+      name: limit.label, body: sweep.finish() };
   });
 }

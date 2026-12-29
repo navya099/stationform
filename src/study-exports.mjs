@@ -4,6 +4,7 @@ const layers = {
   PEDESTRIAN_AXIS: 2,
   VERTICAL_ACCESS: 2,
   PLATFORM: 4,
+  CANOPY: 5, CANOPY_COLUMN: 7, SAFETY_LINE: 2, PSD_PANEL: 4, PSD_DOOR: 3,
   PLAZA: 3,
   ACCESS_ROAD: 30,
   ROAD_CENTER: 32,
@@ -90,6 +91,7 @@ function planEntities(study, alternative) {
   return [
     polyline('TRACK_CENTER', track),
     polyline('PLATFORM', platform, true),
+    ...(study.platform.outlines ?? []).map(({ layer, footprint }) => polyline(layer, footprint, true)),
     polyline('PLAZA', plaza, true),
     ...(study.accessRoad ? [
       polyline('ACCESS_ROAD', study.accessRoad.footprint, true),
@@ -123,6 +125,8 @@ function sectionEntities(study, alternative) {
     ...profile(study.section.ground, 'EXISTING_GROUND'),
     ...profile(alternative.plannedSection, 'PROPOSED_GROUND'),
     polyline('PLATFORM', [{ x: edgeOffset, y: level }, { x: outerOffset, y: level }]),
+    ...(study.platform.outlines ?? []).filter((item) => item.section).map(({ layer, section }) =>
+      polyline(layer, section.map(({ o, z }) => ({ x: o, y: z })), true)),
     ...(study.stationBuilding ? [polyline('STATION_BUILDING',
       study.stationBuilding.section.map(({ o, z }) => ({ x: o, y: z })), true)] : []),
     ...(study.clearances ?? []).map(({ kind, section }) => polyline(
