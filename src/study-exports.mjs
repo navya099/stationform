@@ -3,6 +3,7 @@ const layers = {
   TRACK_CENTER: 7,
   PEDESTRIAN_AXIS: 2,
   VERTICAL_ACCESS: 2,
+  SLAB_OPENING: 1, ROOF_OPENING: 1, FRAME_CONFLICT: 1,
   PLATFORM: 4,
   CANOPY: 5, CANOPY_COLUMN: 7, SAFETY_LINE: 2, PSD_PANEL: 4, PSD_DOOR: 3,
   PLAZA: 3,
@@ -161,6 +162,9 @@ function buildingDrawing(building, view, layout, members, facilities) {
       anchor: { x: minX, y: maxY + 4 },
       entities: [
         polyline('STATION_BUILDING', footprint, true),
+        ...(members ?? []).flatMap(member => member.conflicts
+          ? [polyline('FRAME_CONFLICT', member.body.pts, true)]
+          : (member.openings ?? []).map(({ pts }) => polyline(member.tag === 'floor' ? 'SLAB_OPENING' : 'ROOF_OPENING', pts, true))),
         ...facilities.flatMap(item => [
           polyline('VERTICAL_ACCESS', item.footprint, true),
           label(item.footprint[0].x, item.footprint[0].y, item.name),

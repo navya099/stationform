@@ -91,7 +91,8 @@ export function accessElement(facility) {
 }
 
 export function accessSummary(item) {
-  const warnings = [item.outside && '경계 초과', item.narrow && '접속 폭 검토', item.columnConflict && '캐노피 기둥 간섭 검토'].filter(Boolean);
+  const warnings = [item.outside && '경계 초과', item.narrow && '접속 폭 검토', item.columnConflict && '캐노피 기둥 간섭 검토',
+    item.frameConflicts && '골조 간섭 ' + item.frameConflicts.join(', ')].filter(Boolean);
   return [item.name, `높이 차 ${Math.abs(item.endLevel - item.startLevel).toFixed(2)} m`, `폭 ${item.width.toFixed(2)} m × 수평 길이 ${item.run.toFixed(2)} m`,
     ...(item.steps ? [`${item.steps}단`] : []), ...warnings].join(' · ');
 }
@@ -112,7 +113,7 @@ export function platformAccess(civil, platform, layout, platforms, building, spa
   const sin = Math.sin(reference.dir);
   const center = hall ? (hall.center.x - reference.x) * cos + (hall.center.y - reference.y) * sin : 0;
   const half = (hall ? hall.area / building.width : building.length) / 2;
-  const startLevel = building.floorLevel;
+  const startLevel = building.floorLevel + (building.frame ? building.floorThickness : 0);
   const z = along => profile.elevationAt(Math.max(platform.start, Math.min(platform.end, station + along)))
     + platform.heightAboveRail;
   const point = (along, offset) => ({

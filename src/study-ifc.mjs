@@ -1,6 +1,6 @@
 import { accessElement } from './vertical-access.mjs';
 import { accessRoadSurface } from './access-road.mjs';
-import { appendIfcStationSpaces } from './station-space-ifc.mjs';
+import { appendIfcStationDetails } from './station-space-ifc.mjs';
 
 function platformMesh(deck, side) {
   const positions = [];
@@ -124,8 +124,9 @@ export function writeStudyIfc({ writeCivilIfc, guid, formatString, formatReal },
       ['SourceCrs', sourceCrs?.epsgCode ? `EPSG:${sourceCrs.epsgCode}` : sourceCrs?.name, 'label'],
     ]]],
   });
-  return building && study.spaceLayout
-    ? appendIfcStationSpaces(exported, study.spaceLayout.spaces, building.height, {
+  const hosts = (study.members ?? []).filter(member => member.openings);
+  return building && (study.spaceLayout || hosts.length)
+    ? appendIfcStationDetails(exported, study.spaceLayout?.spaces ?? [], building.height, hosts, {
       formatString, formatReal, guid: (tag) => guid(`${seed}|station-space|${tag}`),
     })
     : exported.text;

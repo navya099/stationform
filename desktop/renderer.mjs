@@ -1,3 +1,4 @@
+import { frameReviewSummary } from '../src/frame-access.mjs';
 import { layouts } from '../src/platform-layout.mjs';
 import { familyLabels } from '../src/platform-families.mjs';
 import { accessTypes, accessSummary, platformAccessTypes } from '../src/vertical-access.mjs';
@@ -202,6 +203,12 @@ function updateExportButtons() {
     const { nx, ny, dx, dy } = frameGrid(building);
     ui['frame-summary'].textContent = `실제 간격 ${format.format(dx)} × ${format.format(dy)} m · 기둥 ${(nx + 1) * (ny + 1)}개`;
   }
+  const review = document.getElementById('frame-review');
+  review.hidden = !current || !study.members || !study.platform.facilities.length;
+  if (!review.hidden) {
+    review.textContent = frameReviewSummary(study.members);
+    if (study.members.some(member => member.conflicts)) review.textContent += ' · 빨간 부재를 선택해 간섭 동선을 확인하세요.';
+  }
   updateScene(current ? study : null, selected);
   const results = ui['clearance-results'];
   results.hidden = !current || !study.clearances;
@@ -394,7 +401,7 @@ function showProperties() {
   if (study?.members) {
     const group = document.createElement('optgroup');
     group.label = '자동 생성 부재';
-    for (const member of study.members) group.append(new Option(member.name, member.tag));
+    for (const member of study.members) group.append(new Option((member.conflicts ? '[간섭] ' : '') + member.name, member.tag));
     selector.append(group);
     selector.value = previous;
   }
@@ -409,6 +416,8 @@ function showProperties() {
   if (member) {
     const { z0, z1 } = member.body;
     propertyFields.textContent = `${member.name} · 종방향 ${format.format(member.length)} m · 횡방향 ${format.format(member.width)} m · 높이 ${format.format(z1 - z0)} m · 하단/상단 표고 ${format.format(z0)} / ${format.format(z1)} m`;
+    if (member.conflicts) propertyFields.textContent += ' · 간섭 동선 ' + member.conflicts.join(', ');
+    if (member.openings) propertyFields.textContent += ' · 개구부 ' + member.openings.map(item => item.name).join(', ');
     return;
   }
   const building = selector.value === 'building';
@@ -467,7 +476,7 @@ function showProperties() {
     for (const item of object.facilities) {
       const row = document.createElement('small');
       row.textContent = accessSummary(item);
-      row.toggleAttribute('data-warning', item.outside || item.narrow || item.columnConflict);
+      row.toggleAttribute('data-warning', item.outside || item.narrow || item.columnConflict || item.frameConflicts);
       propertyFields.append(row);
     }
     if (platformAccessTypes.some(type => object[type]) && !object.facilities.length) {

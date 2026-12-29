@@ -306,14 +306,14 @@ for (const [source, building] of [
   [highTrackXml, elevatedOptions.stationBuilding],
 ]) {
   const connection = calculateSiteStudy(civil, source, {
-    ...options, stationBuilding: building, pedestrianLink: undefined, platform: transfers,
+    ...options, stationBuilding: { ...building, frame: true }, pedestrianLink: undefined, platform: transfers,
   });
   const { platform, stationBuilding } = connection.study;
   const { facilities } = platform;
   assert.equal(facilities.length, 6);
   assert.equal(new Set(facilities.map(item => item.side)).size, 6);
   for (const item of facilities) {
-    assert.equal(item.startLevel, stationBuilding.floorLevel);
+    assert.equal(item.startLevel, stationBuilding.floorLevel + (stationBuilding.frame ? stationBuilding.floorThickness : 0));
     assert.equal(item.endLevel > item.startLevel, stationBuilding.type !== 'over-track');
     const x = item.type === 'lift' ? 42 : item.footprint[2].x;
     const landing = Math.max(20, Math.min(80, x));
@@ -324,11 +324,24 @@ for (const [source, building] of [
     if (stationBuilding.type !== 'elevated') assert.equal(item.outside, false);
   }
   const file = readIfc(writeStudyIfc(civil, connection, 0, { name: 'Platform transfers', revision }));
+  const host = stationBuilding.type === 'over-track' ? 'floor' : 'roof';
+  const slab = connection.study.members.find(member => member.tag === host);
+  assert.ok(slab.openings.some(item => item.side === 'platform-1-lift'));
+  assert.equal(file.ofType('IFCOPENINGELEMENT').length, slab.openings.length);
+  for (const rel of file.ofType('IFCRELVOIDSELEMENT')) {
+    const ref = file.attr(rel, 'RelatingBuildingElement').ref;
+    assert.equal(file.attr(ref, 'Tag'), 'ls|' + host);
+  }
+  assert.equal(file.ofType('IFCRELVOIDSELEMENT').length, slab.openings.length);
   assert.equal(file.ofType('IFCSTAIRFLIGHT').length, 2);
   assert.equal(file.ofType('IFCTRANSPORTELEMENT').length, 4);
   for (const view of ['plan', 'building-plan']) {
     const drawing = writeStudyDxf(input => ({ text: input }), connection.study, revision, view, 0);
     assert.equal(drawing.entities.filter(item => item.layer === 'VERTICAL_ACCESS').length, 6);
+    if (view === 'building-plan') {
+      const layer = host === 'floor' ? 'SLAB_OPENING' : 'ROOF_OPENING';
+      assert.equal(drawing.entities.filter(item => item.layer === layer).length, slab.openings.length);
+    }
   }
   assert.match(writeEarthworkCsv(connection.study, revision), /2번 승강장 엘리베이터/);
 }

@@ -1,3 +1,4 @@
+import { reviewFrameAccess } from './frame-access.mjs';
 import { platformLayout } from './platform-layout.mjs';
 import { platformFamilies } from './platform-families.mjs';
 import { platformAccess, verticalAccess } from './vertical-access.mjs';
@@ -190,6 +191,7 @@ export function calculateSiteStudy(civil, xml, options, dem, surfaceFile) {
       };
     }),
   };
+  reviewFrameAccess(study.members, study.platform.facilities);
   const sourceCrs = project.coordinateSystem ?? external?.coordinateSystem ?? (dem?.epsgCode ? { epsgCode: dem.epsgCode } : undefined);
   return { study, platformElements: elements, clearanceMeshes, proposedSurfaces, tracks, decks, platformDeck: decks[0], sourceCrs };
 }
