@@ -82,7 +82,7 @@ export function calculateSiteStudy(civil, xml, options, dem, surfaceFile) {
   const clearanceMeshes = sweepLimits(clearances, stationBuilding, alignment, profile, station, offsetPoint);
   const spaceLayout = layOutStationSpaces(stationBuilding, options.spaceProgram);
   const accessRoad = buildAccessRoad(civil, options.accessRoad, plaza.boundary, ground);
-  const pedestrianLink = buildPedestrianLink(civil, options.pedestrianLink, plaza.boundary, stationBuilding, reference, ground);
+  const pedestrianLink = buildPedestrianLink(civil, options.pedestrianLink, plaza.boundary, stationBuilding, reference, ground, spaceLayout);
   const line = [offsetPoint(reference, -section.left), { x, y }, offsetPoint(reference, section.right)];
   const cutSection = (surface) => civil.cutSection(surface, line, { origin: section.left }).runs;
   const groundSection = cutSection(ground);
@@ -108,7 +108,7 @@ export function calculateSiteStudy(civil, xml, options, dem, surfaceFile) {
     track: { name: track.name, profile: profileInput.name },
     station: { value: station, x, y, railLevel },
     ...(stationBuilding && { stationBuilding }),
-    ...(stationBuilding?.frame && { members: buildStationFrame(stationBuilding, spaceLayout) }),
+    ...(stationBuilding?.frame && { members: buildStationFrame(stationBuilding, spaceLayout, pedestrianLink?.entrance) }),
     ...(clearances && { clearances }),
     ...(spaceLayout && { spaceLayout }),
     ...(accessRoad && { accessRoad }),
@@ -152,7 +152,7 @@ export function calculateSiteStudy(civil, xml, options, dem, surfaceFile) {
       return {
         name, plazaLevel, earthwork, gradingBoundary: regions[0], plannedSection: cutSection(surface),
         ...(accessRoad && { accessRoad: gradeAccessRoad(accessRoad, plazaLevel) }),
-        ...(pedestrianLink && { pedestrianLink: pedestrianLevels(pedestrianLink, plazaLevel, stationBuilding.floorLevel) }),
+        ...(pedestrianLink && { pedestrianLink: pedestrianLevels(pedestrianLink, plazaLevel, pedestrianLink.entrance?.level ?? stationBuilding.floorLevel) }),
       };
     }),
   };

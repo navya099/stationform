@@ -1,5 +1,6 @@
 const layers = {
   TRACK_CENTER: 7,
+  PEDESTRIAN_AXIS: 2,
   PLATFORM: 4,
   PLAZA: 3,
   ACCESS_ROAD: 30,
@@ -34,7 +35,7 @@ export function writeEarthworkCsv(study, revision) {
     '성토 (m³)', '순성토 (m³)', '격자 크기 (m)', '계산 면적 (m²)',
     '진입로 길이 (m)', '진입로 종단경사 (%)', '검토 경사 (%)', '경사 초과', '토공량 범위',
     '보행 연결 형식', '보행 길이 (m)', '보행 시작 표고 (m)', '보행 끝 표고 (m)', '보행 종단경사 (%)',
-    '광장 접속 표고차 (m)', '역사 접속 표고차 (m)'];
+    '광장 접속 표고차 (m)', '역사 접속 표고차 (m)', '출입문', '문턱 표고 (m)', '통로 실길이 (m)', '양단 수직 이동 합계 (m)'];
   const rows = study.alternatives.map(({ name, plazaLevel, earthwork, accessRoad, pedestrianLink }) => [
     revision, study.track.name, study.track.profile, study.station.value, name, plazaLevel,
     earthwork.cut, earthwork.fill, earthwork.net, earthwork.cell, earthwork.area,
@@ -43,7 +44,9 @@ export function writeEarthworkCsv(study, revision) {
     study.accessRoad ? '광장·진입로' : '광장',
     study.pedestrianLink?.label ?? '', study.pedestrianLink?.length ?? '', pedestrianLink?.startLevel ?? '',
     pedestrianLink?.endLevel ?? '', pedestrianLink?.gradePercent ?? '', pedestrianLink?.plazaLevelDifference ?? '',
-    pedestrianLink?.stationLevelDifference ?? '',
+    pedestrianLink?.stationLevelDifference ?? '', study.pedestrianLink?.entrance?.id ?? '',
+    study.pedestrianLink?.entrance?.level ?? '', pedestrianLink?.walkingSurfaceLength ?? '',
+    pedestrianLink?.verticalTransfer ?? '',
   ]);
   return csvTable(headers, rows);
 }
@@ -91,6 +94,11 @@ function planEntities(study, alternative) {
       study.pedestrianLink.type === 'underpass' ? 'PEDESTRIAN_UNDERPASS' : 'PEDESTRIAN_LINK',
       study.pedestrianLink.footprint, true,
     )] : []),
+    ...(study.pedestrianLink?.entrance ? [
+      polyline('PEDESTRIAN_AXIS', study.pedestrianLink.centerline),
+      label(study.pedestrianLink.entrance.point.x, study.pedestrianLink.entrance.point.y,
+        '출입문 ' + study.pedestrianLink.entrance.id),
+    ] : []),
     polyline('GRADING_LIMIT', alternative.gradingBoundary, true),
     polyline('SECTION_CUT', line),
     ...[line[0], line.at(-1)].map(({ x, y }) => label(x, y, 'A')),

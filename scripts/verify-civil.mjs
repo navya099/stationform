@@ -245,6 +245,34 @@ const customFrame = (changes) => calculateSiteStudy(civil, xml, {
 });
 const enclosed = customFrame({ walls: true });
 const enclosedIfc = readIfc(writeStudyIfc(civil, enclosed, 0, { name: 'Walls', revision }));
+const { entrance, centerline } = enclosed.study.pedestrianLink;
+const entryDoor = enclosed.study.members.find(({ tag }) => tag === 'door-' + entrance.id);
+assert.deepEqual(centerline[1], entrance.point);
+assert.equal(entryDoor.body.z0, entrance.level);
+assert.equal(entrance.level, 21.3);
+const outside = entryDoor.body.pts.filter(({ y }) => Math.abs(y - 40) < 1e-8);
+assert.equal(outside.length, 2);
+assert.ok(Math.abs((outside[0].x + outside[1].x) / 2 - centerline[1].x) < 1e-8);
+assert.equal(enclosed.study.alternatives[1].pedestrianLink.verticalTransfer, 9.3);
+assert.equal(enclosed.study.alternatives[0].pedestrianLink.stationLevelDifference, 0);
+assert.ok(writeEarthworkCsv(enclosed.study, revision).includes(entrance.id));
+assert.match(writeStudyDxf(civil.writeDxf, enclosed.study, revision, 'plan', 0), /PEDESTRIAN_AXIS/);
+for (const type of ['ground', 'underpass']) {
+  const connected = studySite(civil, xml, {
+    ...options, stationBuilding: { ...options.stationBuilding, walls: true },
+    pedestrianLink: { ...options.pedestrianLink, type, offset: 1 },
+  });
+  const route = connected.alternatives[1].pedestrianLink;
+  assert.deepEqual(connected.pedestrianLink.entrance, entrance);
+  if (type === 'ground') {
+    assert.equal(route.endLevel, entrance.level);
+    assert.equal(route.verticalTransfer, 0);
+    assert.ok(route.walkingSurfaceLength > connected.pedestrianLink.length);
+  } else {
+    assert.equal(route.stationLevelDifference, route.endLevel - entrance.level);
+    assert.ok(route.verticalTransfer > 9.3);
+  }
+}
 const enclosedPlan = writeStudyDxf((drawing) => ({ text: drawing }), enclosed.study, revision, 'building-plan', 0);
 for (const cls of ['IfcWall', 'IfcWindow', 'IfcDoor']) {
   const parts = enclosed.study.members.filter((part) => part.cls === cls);

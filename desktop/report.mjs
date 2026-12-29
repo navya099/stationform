@@ -74,6 +74,11 @@ async function render() {
   if (link) {
     element('link-review').hidden = document.querySelector('[data-link-legend]').hidden = false;
     element('link-overview').textContent = `${link.label} · 길이 ${format(link.length)} m · 폭 ${format(link.width)} m`;
+    if (link.entrance) {
+      const route = alternative.pedestrianLink;
+      element('link-overview').textContent += ` · 출입문 ${link.entrance.id} (문턱 ${format(link.entrance.level)} m)`
+        + ` · 통로 실길이 ${format(route.walkingSurfaceLength)} m · 양단 수직 이동 합계 ${format(route.verticalTransfer)} m`;
+    }
     for (const [index, { name, pedestrianLink }] of study.alternatives.entries()) {
       const row = element('link-levels').insertRow();
       if (index === selected) row.classList.add('selected');

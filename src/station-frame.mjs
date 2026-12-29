@@ -39,7 +39,7 @@ export function frameGrid(building) {
 }
 
 // Concept dimensions in metres. The local axes follow the mass footprint.
-export function buildStationFrame(building, layout) {
+export function buildStationFrame(building, layout, entrance) {
   const { length, width, floorLevel, roofLevel, footprint, columnX, columnY, beamWidth } = building;
   const { nx, ny, dx, dy } = frameGrid(building);
   const floorTop = floorLevel + building.floorThickness;
@@ -69,6 +69,6 @@ export function buildStationFrame(building, layout) {
         u + (columnX - beamWidth) / 2, v + columnY, beamWidth, dy - columnY, beamBase, roofBase);
     }
   }
-  if (building.walls) addStationWalls(building, layout, { nx, ny, dx, dy }, add);
+  if (building.walls) addStationWalls(building, layout, { nx, ny, dx, dy }, add, entrance);
   return members;
 }

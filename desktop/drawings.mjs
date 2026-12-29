@@ -53,6 +53,12 @@ export function drawPlan(svg, study, alternative) {
   if (link) {
     polyline(svg, link.footprint, project, link.type === 'underpass' ? 'pedestrian-link pedestrian-underpass' : 'pedestrian-link', true);
   }
+  if (link?.entrance) {
+    polyline(svg, link.centerline, project, 'cut');
+    const [cx, cy] = project(link.entrance.point);
+    draw(svg, 'circle', { cx, cy, r: 3, class: 'mark' });
+    draw(svg, 'text', { x: cx + 6, y: cy - 5 }, '출입문');
+  }
   polyline(svg, track, project, 'track');
   polyline(svg, line, project, 'cut');
   for (const end of [line[0], line.at(-1)]) {

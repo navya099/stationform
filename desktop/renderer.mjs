@@ -235,6 +235,11 @@ function presentLink() {
   const selectedLink = study.alternatives[selected].pedestrianLink;
   const measure = `${link.label} · ${format.format(link.length)} m × ${format.format(link.width)} m`;
   ui['link-overview'].textContent = ground ? `${measure} · 선택 대안 경사 ${format.format(selectedLink.gradePercent)} %` : measure;
+  if (link.entrance) {
+    ui['link-overview'].textContent += ` · 출입문 ${link.entrance.id} (문턱 ${format.format(link.entrance.level)} m)`
+      + ` · 통로 실길이 ${format.format(selectedLink.walkingSurfaceLength)} m`
+      + ` · 양단 수직 이동 합계 ${format.format(selectedLink.verticalTransfer)} m`;
+  }
   ui['link-plaza-heading'].textContent = ground ? '광장 표고 (m)' : '광장 표고차 (m)';
   ui['link-station-heading'].textContent = ground ? '역사 표고 (m)' : '역사 표고차 (m)';
   for (const [index, { name, pedestrianLink }] of study.alternatives.entries()) {
